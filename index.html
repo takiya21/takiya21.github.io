@@ -1,0 +1,75 @@
+---
+layout: default
+title: Home
+---
+<div class="hero">
+  <div class="wrap">
+    <div class="intro">
+      <h1 lang="en">Yukiya <span>Taki</span></h1>
+      <p>AIエンジニア・研究者。<br>専門はコンピュータビジョンと感性工学です。</p>
+    </div>
+    <canvas id="sky" data-src="{{ '/assets/sky/sky.json' | relative_url }}" role="img" aria-label="岐阜市から見上げた星空の星座早見盤"></canvas>
+    <div class="sky-control">
+      <p><strong id="sky-label">今</strong>の岐阜の星空です。真上に近いのは<span id="sky-zenith">北の星座</span>。</p>
+      <label for="sky-time">時刻を動かす</label>
+      <input id="sky-time" type="range" min="-720" max="720" step="10" value="0">
+      <button id="sky-now" type="button" hidden>今の空に戻す</button>
+      <noscript><p>星空の表示にはJavaScriptが必要です。</p></noscript>
+    </div>
+  </div>
+</div>
+<script type="module" src="{{ '/assets/sky/sky.js' | relative_url }}"></script>
+
+<section class="wrap row" id="publications">
+  <h2>業績</h2>
+  <div>
+    {% for g in site.data.publications %}
+    <h3 class="group">{{ g.group }}</h3>
+    <ul class="pubs">
+      {% for p in g.items %}
+      {% capture me %}<strong>{{ p.me }}</strong>{% endcapture %}
+      <li>
+        <span class="year">{{ p.year }}</span>
+        <div>
+          <p class="title"{% if p.lang %} lang="{{ p.lang }}"{% endif %}>{% if p.url %}<a href="{{ p.url }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</p>
+          <p>{{ p.authors | replace: p.me, me }}</p>
+          <p>{{ p.venue }}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+    <p id="activity">研究動向は<a href="https://abrasive-saturnalia-593.notion.site/ed31dc02bf774524a952dfaa26ef5f87?v=bfb2498db1ca4c3cbff8d9a8266d7cc9">研究サーベイ</a>にまとめています。</p>
+  </div>
+</section>
+
+<section class="wrap row" id="blog">
+  <h2>最新の記事</h2>
+  <div>
+    {% assign items = site.blogs | sort: "date" | reverse %}
+    {% include entries.html items=items limit=4 %}
+    <p><a href="{{ '/blog/' | relative_url }}">すべての記事を見る</a></p>
+  </div>
+</section>
+
+<section class="wrap row" id="profile">
+  <h2>経歴</h2>
+  <div>
+    <dl class="career">
+      <div><dt>2024年4月から</dt><dd>某所某会社にてITエンジニア</dd></div>
+      <div><dt>2022年4月から2024年3月</dt><dd>岐阜大学 自然科学技術研究科<br>知能理工学専攻 知能情報学領域</dd></div>
+      <div><dt>2018年4月から2022年3月</dt><dd>岐阜大学 工学部<br>電気電子・情報工学科 情報コース</dd></div>
+      <div id="laboratory"><dt>研究室</dt><dd>岐阜大学 工学部 電気電子・情報工学科 <a href="http://www.cv.info.gifu-u.ac.jp/">加藤研究室</a><br>〒501-1193 岐阜県岐阜市柳戸1-1（<a href="https://goo.gl/maps/DeopKVi3DdGBwfHF6">地図</a>）</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="wrap row" id="contact">
+  <h2>連絡先</h2>
+  <div>
+    <dl class="career">
+      <div><dt>メール</dt><dd><a href="mailto:{{ site.email }}">{{ site.email }}</a></dd></div>
+      <div><dt>X</dt><dd><a href="https://twitter.com/{{ site.twitter_username }}">@{{ site.twitter_username }}</a></dd></div>
+    </dl>
+  </div>
+</section>

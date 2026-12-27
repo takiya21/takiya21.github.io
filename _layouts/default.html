@@ -3,44 +3,44 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ page.title }} | {{ site.title }}</title>
+    <title>{% if page.url == '/' %}{{ site.title }}{% else %}{{ page.title }} | {{ site.title }}{% endif %}</title>
     <meta name="description" content="{{ site.description | strip_html | strip_newlines | truncate: 160 }}">
+    <meta name="theme-color" content="#111d4f">
     <link rel="canonical" href="{{ page.url | replace:'index.html','' | absolute_url }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500&family=Murecho:wght@400;600;800&display=swap">
     <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
     {% feed_meta %}
   </head>
   <body>
-    <header>
-      <nav>
-        <a class="site-title" href="/">{{ site.title }}</a>
-        <div class="site-nav">
+    <a class="skip" href="#main">本文へ移動</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="site-title" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+        <nav aria-label="メインメニュー">
           {%- for path in site.header_pages -%}
             {%- assign my_page = site.pages | where: "path", path | first -%}
-            {%- if my_page.title -%}
-              <a href="{{ my_page.url | relative_url }}">{{ my_page.title }}</a>
+            {%- if my_page.title and my_page.url != '/' %}
+          <a href="{{ my_page.url | relative_url }}"{% if my_page.url == page.url %} aria-current="page"{% endif %}>{{ my_page.title }}</a>
             {%- endif -%}
-          {%- endfor -%}
-        </div>
-      </nav>
+          {%- endfor %}
+        </nav>
+      </div>
     </header>
 
-    <main class="page-wrapper">
-      {{ content }}
+    <main id="main">
+{{ content }}
     </main>
 
-    <footer>
-      <p>&copy; {{ site.time | date: "%Y" }} {{ site.title }}. All rights reserved.</p>
-      <div class="social-links">
-        {%- if site.twitter_username -%}
-          <a href="https://twitter.com/{{ site.twitter_username }}" target="_blank" rel="noopener noreferrer" title="Twitter">
-            <span>𝕏</span>
-          </a>
-        {%- endif -%}
-        {%- if site.github_username -%}
-          <a href="https://github.com/{{ site.github_username }}" target="_blank" rel="noopener noreferrer" title="GitHub">
-            <span>⚙️</span>
-          </a>
-        {%- endif -%}
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>&copy; {{ site.time | date: "%Y" }} {{ site.title }}</p>
+        {% if page.url == '/' %}<p>星のデータは<a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>（<a href="{{ '/assets/sky/LICENSE.txt' | relative_url }}">ライセンス</a>）</p>{% endif %}
+        <p class="links">
+          {%- if site.twitter_username %}<a href="https://twitter.com/{{ site.twitter_username }}">X</a>{% endif -%}
+          {%- if site.github_username %}<a href="https://github.com/{{ site.github_username }}">GitHub</a>{% endif -%}
+        </p>
       </div>
     </footer>
   </body>

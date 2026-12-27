@@ -1,0 +1,12 @@
+<ul class="entries">
+  {% for item in include.items limit: include.limit %}
+  <li>
+    <time datetime="{{ item.date | date: '%Y-%m-%d' }}">{{ item.date | date: "%Y年%-m月%-d日" }}</time>
+    <div>
+      <h3><a href="{{ item.url | relative_url }}">{{ item.title }}</a></h3>
+      <p>{{ item.excerpt | strip_html | truncate: 90 }}</p>
+      {% if item.app_url %}<p><a class="button" href="{{ item.app_url }}">アプリを開く</a></p>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
