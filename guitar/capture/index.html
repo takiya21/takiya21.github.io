@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAB撮影</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>TAB撮影</h1>
+  <p id="status" role="status">曲名を入力してください</p>
+</header>
+
+<div id="warnings" role="alert"></div>
+<p id="about" hidden>再生中の動画に映るTAB譜を、切り替わるたびに画像で保存するツールです。画像は選んだフォルダに保存され、外へは送信されません。<a href="../">ギター練習へ戻る</a></p>
+
+<main>
+  <section class="setup" id="folderBox" hidden>
+    <button id="folderAgain" hidden></button>
+    <button id="folderPick">保存先のフォルダを選ぶ</button>
+    <span id="folderName"></span>
+  </section>
+  <section class="setup">
+    <form id="songForm">
+      <label for="songName">曲名</label>
+      <input id="songName" autocomplete="off" maxlength="80" required>
+      <button id="openSong">決定</button>
+    </form>
+    <fieldset id="modeBox">
+      <legend>譜面のタイプ</legend>
+      <label><input type="radio" name="mode" value="page" checked> 切り替わる</label>
+      <label><input type="radio" name="mode" value="scroll"> 横に流れる</label>
+    </fieldset>
+    <button id="share" disabled>画面共有でタブを選ぶ</button>
+  </section>
+
+  <section id="stage" hidden>
+    <p id="hint">映像の上をドラッグして、TABの範囲を囲んでください。</p>
+    <div id="view">
+      <video id="video" muted playsinline></video>
+      <div id="region" hidden></div>
+    </div>
+    <p id="size"></p>
+  </section>
+
+  <section class="controls">
+    <button id="start" class="primary" disabled>開始</button>
+    <button id="pause" disabled>一時停止</button>
+    <button id="stop" disabled>停止</button>
+    <button id="manual" disabled>今の画面を1枚追加</button>
+    <output id="clock">0:00</output>
+    <div class="sense" id="senseBox">
+      <label for="sensitivity">検出の感度 <b id="senseValue">5</b></label>
+      <input id="sensitivity" type="range" min="1" max="10" value="5">
+      <small>抜けるときは上げる、余分に撮れるときは下げる</small>
+      <div id="meter" title="最後に保存した譜面との違い"><i id="level"></i><i id="line"></i></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>保存した画像 <span id="count">0枚</span></h2>
+    <div id="list"></div>
+  </section>
+</main>
+
+<dialog id="existsDialog">
+  <p id="existsText"></p>
+  <div class="buttons">
+    <button id="existsAppend">続きに追加</button>
+    <button id="existsRename">別名にする</button>
+    <button id="existsCancel">中止</button>
+  </div>
+</dialog>
+<dialog id="deleteDialog">
+  <p id="deleteText"></p>
+  <div class="buttons">
+    <button id="deleteYes" class="danger">削除する</button>
+    <button id="deleteNo">やめる</button>
+  </div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
