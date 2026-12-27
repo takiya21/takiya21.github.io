@@ -37,19 +37,21 @@
   </section>
 
   <section id="stage" hidden>
-    <p id="hint">映像の上をドラッグして、TABの範囲を囲んでください。</p>
+    <p id="hint">映像の上をドラッグして、TABの範囲を囲んでください。TABが複数の場所に出るときは、続けてほかの場所も囲めます(番号の順に保存)。囲み直すときは、同じ場所をもう一度囲みます。</p>
     <div id="view">
       <video id="video" muted playsinline></video>
+      <div id="boxes"></div>
       <div id="region" hidden></div>
     </div>
     <p id="size"></p>
+    <p id="staffBox"><label><input type="checkbox" id="onlyStaff" checked> TABの線が見えるときだけ撮る</label> <button id="clearBoxes" disabled>範囲を全部消す</button></p>
   </section>
 
   <section class="controls">
     <button id="start" class="primary" disabled>開始</button>
     <button id="pause" disabled>一時停止</button>
     <button id="stop" disabled>停止</button>
-    <button id="manual" disabled>今の画面を1枚追加</button>
+    <button id="manual" disabled>今の画面を追加</button>
     <output id="clock">0:00</output>
     <div class="sense" id="senseBox">
       <label for="sensitivity">検出の感度 <b id="senseValue">5</b></label>

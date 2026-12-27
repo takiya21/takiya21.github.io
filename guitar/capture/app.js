@@ -1,4 +1,5 @@
 import { ANALYSIS_WIDTH, Detector, thresholds } from './detector.js';
+import { StaffWatcher, findStaffs } from './staff.js';
 import * as store from './store.js';
 
 const $ = (id) => document.getElementById(id);
@@ -7,15 +8,23 @@ const TICK_MS = 80;
 
 const state = {
   song: null, session: 0, captures: [],
-  stream: null, frame: null, region: null,
+  stream: null, frame: null, boxes: [], // boxes: 囲んだ範囲。1つずつ別々に判定する
   phase: 'idle', // idle / recording / paused
-  detector: null, elapsedMs: 0, lastTick: 0, pending: 0,
+  elapsedMs: 0, lastTick: 0, pending: 0,
 };
 
-const full = document.createElement('canvas');     // 保存する等倍の画像
-const previous = document.createElement('canvas'); // 1つ前のコマ
-const small = document.createElement('canvas');    // 判定用
-const smallCtx = small.getContext('2d', { willReadFrequently: true });
+const MAX_BOXES = 6;
+function makeBox(region) {
+  const canvas = () => document.createElement('canvas');
+  const small = canvas(); // 判定用に縮めた画像
+  const scale = Math.min(1, ANALYSIS_WIDTH / region.w);
+  small.width = Math.round(region.w * scale);
+  small.height = Math.max(1, Math.round(region.h * scale));
+  const full = canvas(), previous = canvas(); // 保存する等倍の画像と、その1つ前のコマ
+  full.width = previous.width = region.w;
+  full.height = previous.height = region.h;
+  return { region, full, previous, small, smallCtx: small.getContext('2d', { willReadFrequently: true }), detector: null, watcher: null, present: null, seen: false };
+}
 
 // ---- 表示 ----
 function setStatus(text) { $('status').textContent = text; }
@@ -40,7 +49,7 @@ const clockText = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60
 
 function refresh() {
   const active = state.phase !== 'idle';
-  const ready = !!(state.song && state.stream && state.region);
+  const ready = !!(state.song && state.stream && state.boxes.length);
   $('songName').disabled = $('openSong').disabled = active || !folderReady();
   if (store.folder?.supported) {
     $('folderPick').disabled = $('folderAgain').disabled = active || state.pending > 0;
@@ -54,14 +63,16 @@ function refresh() {
   $('pause').textContent = state.phase === 'paused' ? '再開' : '一時停止';
   $('stop').disabled = !active;
   $('manual').disabled = !ready;
-  $('hint').hidden = active;
+  $('hint').hidden = $('staffBox').hidden = active;
+  $('clearBoxes').disabled = active || !state.boxes.length;
+  document.querySelectorAll('#boxes button').forEach((b) => { b.disabled = active; });
   $('senseBox').hidden = mode() === 'scroll';
   document.title = (shownWarnings.size ? '⚠ ' : '')
     + ({ idle: '', recording: '● ', paused: '❚❚ ' })[state.phase] + 'TAB撮影';
   if (!active) {
     setStatus(!folderReady() ? '保存先のフォルダを選んでください' : !state.song ? '曲名を入力してください'
       : !state.stream ? `「${state.song}」: 動画のタブを共有してください`
-        : !state.region ? 'TABの範囲を囲んでください'
+        : !state.boxes.length ? 'TABの範囲を囲んでください'
           : '「開始」を押してから動画を再生してください');
   }
 }
@@ -85,7 +96,7 @@ function drawList() {
     const cap = document.createElement('figcaption');
     const label = document.createElement('span');
     const time = c.elapsedSec == null ? '' : ` ・ ${clockText(c.elapsedSec)}`;
-    label.textContent = `${c.file}${time}${c.trigger === 'manual' ? ' ・ 手動' : ''}`;
+    label.textContent = `${c.file}${time}${c.box > 1 || state.captures.some((o) => o.box > 1) ? ` ・ 範囲${c.box ?? 1}` : ''}${c.trigger === 'manual' ? ' ・ 手動' : ''}`;
     const del = document.createElement('button');
     del.textContent = '削除';
     del.onclick = () => askDelete(c.file);
@@ -170,13 +181,13 @@ $('deleteYes').onclick = async () => {
 
 // 撮った順に番号が付くよう、1枚ずつ送る
 let queue = Promise.resolve();
-function saveImage(canvas, trigger, shift) {
-  const r = state.region;
+function saveImage(box, canvas, trigger, shift) {
+  const r = box.region;
   const { song, session } = state;
   const meta = {
     elapsedSec: Math.round(state.elapsedMs / 10) / 100,
-    trigger, mode: mode(), session, region: r,
-    shiftPx: shift == null ? null : Math.round((shift * r.w) / small.width),
+    trigger, mode: mode(), session, region: r, box: state.boxes.indexOf(box) + 1,
+    shiftPx: shift == null ? null : Math.round((shift * r.w) / box.small.width),
   };
   const png = new Promise((ok) => canvas.toBlob(ok, 'image/png')); // この時点の絵が使われる
   state.pending++;
@@ -212,12 +223,12 @@ $('share').onclick = async () => {
     if (state.stream !== stream) return;
     if (state.phase !== 'idle') { stopRecording(); warn('ended', '画面共有が終わったため、撮影を止めました。'); }
     state.stream = null;
-    clearRegion();
+    clearBoxes();
     $('stage').hidden = true;
     refresh();
   };
   state.frame = null;
-  clearRegion();
+  clearBoxes();
   video.srcObject = stream;
   $('stage').hidden = false;
   await video.play();
@@ -230,20 +241,53 @@ video.addEventListener('resize', () => {
   const { videoWidth: w, videoHeight: h } = video;
   if (!state.frame || !w || (w === state.frame.w && h === state.frame.h)) return;
   state.frame = { w, h };
-  if (state.region) {
+  if (state.boxes.length) {
     if (state.phase !== 'idle') stopRecording();
-    clearRegion();
+    clearBoxes();
     warn('resize', '共有中のタブの大きさが変わりました。範囲がずれるため止めました。もう一度囲んでから開始してください。');
   }
   showSize();
   refresh();
 });
 
-function clearRegion() { state.region = null; $('region').hidden = true; }
+function clearBoxes() { state.boxes = []; $('region').hidden = true; drawBoxes(); }
+$('clearBoxes').onclick = () => { clearBoxes(); showSize(); refresh(); };
+
+function place(el, r) {
+  const pct = (v, total) => `${(v / total) * 100}%`;
+  Object.assign(el.style, {
+    left: pct(r.x, video.videoWidth), top: pct(r.y, video.videoHeight),
+    width: pct(r.w, video.videoWidth), height: pct(r.h, video.videoHeight),
+  });
+}
+
+function drawBoxes() {
+  $('boxes').replaceChildren(...state.boxes.map((box, i) => {
+    const el = document.createElement('div'), tag = document.createElement('span'), del = document.createElement('button');
+    box.tag = tag;
+    del.textContent = '×';
+    del.title = del.ariaLabel = `範囲${i + 1}を消す`;
+    del.onpointerdown = (e) => e.stopPropagation(); // 新しい範囲を囲み始めない
+    del.onclick = () => { state.boxes = state.boxes.filter((b) => b !== box); drawBoxes(); showSize(); refresh(); };
+    el.append(tag, del);
+    place(el, box.region);
+    return el;
+  }));
+  showPresence();
+}
+
+/** 範囲ごとに、TABの線が今見えているかを出す */
+function showPresence() {
+  state.boxes.forEach((box, i) => {
+    const text = `${i + 1}${box.present === null ? '' : box.present ? ' TABあり' : ' TABなし'}`;
+    if (box.tag.textContent !== text) box.tag.textContent = text;
+    box.tag.className = box.present ? 'on' : '';
+  });
+}
 
 function showSize() {
-  const f = state.frame, r = state.region;
-  $('size').textContent = !f ? '' : `受け取っている映像: ${f.w}×${f.h}` + (r ? ` ／ 保存する範囲: ${r.w}×${r.h}` : '');
+  const f = state.frame;
+  $('size').textContent = !f ? '' : `受け取っている映像: ${f.w}×${f.h}` + (state.boxes.length ? ` ／ 保存する範囲: ${state.boxes.map(({ region: r }, i) => `${state.boxes.length > 1 ? `${i + 1}) ` : ''}${r.w}×${r.h}`).join('、')}` : '');
 }
 
 let drag = null;
@@ -258,15 +302,7 @@ function boxOf(a, b) {
   const x = Math.floor(Math.min(a.x, b.x)), y = Math.floor(Math.min(a.y, b.y));
   return { x, y, w: Math.ceil(Math.max(a.x, b.x)) - x, h: Math.ceil(Math.max(a.y, b.y)) - y };
 }
-function showRegion(r) {
-  const el = $('region');
-  el.hidden = false;
-  const pct = (v, total) => `${(v / total) * 100}%`;
-  Object.assign(el.style, {
-    left: pct(r.x, video.videoWidth), top: pct(r.y, video.videoHeight),
-    width: pct(r.w, video.videoWidth), height: pct(r.h, video.videoHeight),
-  });
-}
+function showRegion(r) { $('region').hidden = false; place($('region'), r); }
 $('view').onpointerdown = (e) => {
   if (state.phase !== 'idle' || !video.videoWidth || e.button !== 0) return;
   e.preventDefault();
@@ -278,40 +314,60 @@ $('view').onpointerup = (e) => {
   if (!drag) return;
   const r = boxOf(drag, pointIn(e));
   drag = null;
+  $('region').hidden = true;
   if (r.w < 80 || r.h < 40) {
-    if (state.region) showRegion(state.region); else $('region').hidden = true;
     if (r.w > 5 || r.h > 5) warn('small', '範囲が小さすぎます。TAB全体が入るように囲んでください。');
     return;
   }
-  state.region = r;
-  showRegion(r);
+  addBox(r);
   showSize();
   refresh();
 };
-$('view').onpointercancel = () => { drag = null; if (!state.region) $('region').hidden = true; };
+$('view').onpointercancel = () => { drag = null; $('region').hidden = true; };
+
+/** 囲んだ範囲を足す。前の範囲と大きく重なるときは、囲み直しとみなして置き換える */
+function addBox(r) {
+  const redone = state.boxes.findIndex(({ region: o }) => {
+    const w = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x), h = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+    return w > 0 && h > 0 && w * h > Math.min(r.w * r.h, o.w * o.h) * 0.5;
+  });
+  if (redone < 0 && state.boxes.length >= MAX_BOXES) { warn('many', `範囲は${MAX_BOXES}個までです。`); return; }
+  const box = makeBox(r);
+  if (redone < 0) state.boxes.push(box); else state.boxes[redone] = box;
+  look(box);
+  drawBoxes();
+}
 
 // ---- 撮影 ----
-function grab() {
-  const { x, y, w, h } = state.region;
-  full.width = w; full.height = h; // 等倍。縮小しない
-  full.getContext('2d').drawImage(video, x, y, w, h, 0, 0, w, h);
+function grab({ region: { x, y, w, h }, full }) {
+  full.getContext('2d').drawImage(video, x, y, w, h, 0, 0, w, h); // 等倍。縮小しない
 }
+function smallPixels({ full, small, smallCtx }) {
+  smallCtx.imageSmoothingQuality = 'high';
+  smallCtx.drawImage(full, 0, 0, small.width, small.height);
+  return smallCtx.getImageData(0, 0, small.width, small.height).data;
+}
+/** 撮影していないときに、TABの線が見えるかだけを調べる */
+function look(box) {
+  grab(box);
+  box.present = findStaffs(smallPixels(box), box.small.width, box.small.height).length > 0;
+}
+const onlyStaff = () => $('onlyStaff').checked;
 
 function applySensitivity() {
   const s = Number($('sensitivity').value);
   $('senseValue').textContent = s;
   $('line').style.left = `${thresholds(s).ratio * 100}%`;
-  state.detector?.setSensitivity(s);
+  state.boxes.forEach((b) => b.detector?.setSensitivity(s));
 }
 $('sensitivity').oninput = applySensitivity;
 
 $('start').onclick = () => {
-  const { w, h } = state.region;
-  const scale = Math.min(1, ANALYSIS_WIDTH / w);
-  small.width = Math.round(w * scale);
-  small.height = Math.max(1, Math.round(h * scale));
-  previous.width = w; previous.height = h;
-  state.detector = new Detector({ mode: mode() });
+  for (const box of state.boxes) {
+    box.detector = new Detector({ mode: mode() });
+    box.watcher = onlyStaff() ? new StaffWatcher(mode()) : null;
+    box.seen = false;
+  }
   applySensitivity();
   state.elapsedMs = 0;
   state.lastTick = performance.now();
@@ -336,10 +392,12 @@ $('pause').onclick = () => {
 
 function stopRecording() {
   if (state.phase === 'idle') return;
-  const end = state.detector.finish(small.width);
-  if (end.save && full.width) saveImage(full, 'auto', end.shift);
+  for (const box of state.boxes) {
+    const end = box.detector.finish(box.small.width);
+    if (end.save) saveImage(box, box.full, 'auto', end.shift);
+    box.detector = null;
+  }
   state.phase = 'idle';
-  state.detector = null;
   $('level').style.width = '0';
   refresh();
 }
@@ -347,20 +405,18 @@ $('stop').onclick = () => { if (state.phase === 'recording') tick(); stopRecordi
 
 $('manual').onclick = () => {
   if (state.phase === 'recording') tick();
-  grab();
-  if (!small.width) small.width = 1;
-  const shift = state.phase === 'recording' ? state.detector.markSaved() : null;
-  if (state.phase === 'idle') {
-    // 撮影していないときの経過秒数は意味がないので残さない
-    const keep = state.elapsedMs;
-    state.elapsedMs = NaN;
-    saveImage(full, 'manual', null);
-    state.elapsedMs = keep;
-  } else saveImage(full, 'manual', shift);
+  if (state.phase !== 'recording') state.boxes.forEach(look);
+  // TABが出ている範囲だけを撮る。どこにも見つからなければ全部撮る
+  const shown = state.boxes.filter((b) => b.present), targets = onlyStaff() && shown.length ? shown : state.boxes;
+  // 撮影していないときの経過秒数は意味がないので残さない
+  const keep = state.elapsedMs;
+  if (state.phase === 'idle') state.elapsedMs = NaN;
+  for (const box of targets) saveImage(box, box.full, 'manual', state.phase === 'recording' ? box.detector.markSaved() : null);
+  state.elapsedMs = keep;
 };
 
 function tick() {
-  if (state.phase !== 'recording' || !state.region || video.readyState < 2) return;
+  if (state.phase !== 'recording' || !state.boxes.length || video.readyState < 2) return;
   const now = performance.now();
   const gap = now - state.lastTick;
   state.lastTick = now;
@@ -369,30 +425,59 @@ function tick() {
   if (gap > (mode() === 'scroll' ? 700 : 1500)) {
     warn('gap', `${clockText(state.elapsedMs / 1000)} ごろ、処理が ${(gap / 1000).toFixed(1)} 秒止まりました。この前後が抜けていないか確認してください。`);
   }
-  previous.getContext('2d').drawImage(full, 0, 0); // 直前のコマを残しておく
-  grab();
-  smallCtx.imageSmoothingQuality = 'high';
-  smallCtx.drawImage(full, 0, 0, small.width, small.height);
-  const px = smallCtx.getImageData(0, 0, small.width, small.height).data;
-  const r = state.detector.process(px, small.width, small.height, state.elapsedMs);
-  if (r.savePrevious) saveImage(previous, 'auto', r.shift);
-  if (r.save) saveImage(full, 'auto', r.shift);
-  $('level').style.width = `${Math.min(1, r.score) * 100}%`;
-  if (r.unsettledMs > 8000) {
-    warn('unsettled', `${clockText(state.elapsedMs / 1000)} 譜面が落ち着かず、撮れていません。譜面のタイプ(横に流れる)や、囲んだ範囲に映像が入っていないかを確認してください。`);
-  }
-  setStatus(`撮影中: ${r.blank ? '範囲の中に譜面が見つかりません' : `${state.captures.length + state.pending}枚`}`);
+  let score = 0, blank = true;
+  state.boxes.forEach((box, i) => {
+    const r = judge(box);
+    if (!r) { blank = false; return; }
+    score = Math.max(score, r.score);
+    blank &&= r.blank;
+    const name = state.boxes.length > 1 ? `範囲${i + 1}: ` : '';
+    if (r.unsettledMs > 8000) {
+      warn(`unsettled${i}`, `${name}${clockText(state.elapsedMs / 1000)} 譜面が落ち着かず、撮れていません。譜面のタイプ(横に流れる)や、囲んだ範囲に映像が入っていないかを確認してください。`);
+    }
+    if (box.watcher && !box.seen && state.elapsedMs > 20000) {
+      warn(`nostaff${i}`, `${name}TABの線がまだ一度も見つからず、1枚も撮っていません。TABが出ているのに撮れないときは、止めて「TABの線が見えるときだけ撮る」を外してください。`);
+    }
+  });
+  showPresence();
+  $('level').style.width = `${Math.min(1, score) * 100}%`;
+  setStatus(`撮影中: ${blank ? '範囲の中に譜面が見つかりません' : `${state.captures.length + state.pending}枚`}`);
+}
+
+/** 1つの範囲を判定して、必要なら保存する。線を一瞬見失ったコマは null */
+function judge(box) {
+  const { small, detector } = box;
+  box.previous.getContext('2d').drawImage(box.full, 0, 0); // 直前のコマを残しておく
+  grab(box);
+  let px = smallPixels(box);
+  if (box.watcher) {
+    const seen = box.watcher.look(px, small.width, small.height, state.elapsedMs);
+    box.present = seen.present;
+    box.seen ||= seen.present;
+    px = seen.pixels;
+    if (!px) return null;
+  } else box.present = null;
+  const r = detector.process(px, small.width, small.height, state.elapsedMs);
+  if (r.savePrevious) saveImage(box, box.previous, 'auto', r.shift);
+  if (r.save) saveImage(box, box.full, 'auto', r.shift);
+  return r;
 }
 
 // ページが裏に回っても止まりにくいよう、別スレッドの時計で動かす
 const clock = new Worker(URL.createObjectURL(new Blob(
   [`setInterval(() => postMessage(0), ${TICK_MS})`], { type: 'text/javascript' })));
-let queued = false;
+let queued = false, lookedAt = 0;
+function preview() {
+  if (state.phase !== 'idle' || !state.boxes.length || video.readyState < 2 || performance.now() - lookedAt < 700) return;
+  lookedAt = performance.now();
+  state.boxes.forEach(look);
+  showPresence();
+}
 clock.onmessage = () => {
   if (queued) return; // 処理が追いつかないときに溜めない
   queued = true;
   setTimeout(() => { queued = false; }, 0);
-  try { tick(); } catch (e) { warn('tick', `判定中に問題が起きました: ${e.message}`); }
+  try { tick(); preview(); } catch (e) { warn('tick', `判定中に問題が起きました: ${e.message}`); }
 };
 
 function hiddenWarning() {
