@@ -1,7 +1,11 @@
 ---
 ---
 // 星座早見盤の色: 盤の青、夜空の紺、星の白と黄
+@font-face { font-family: "Computer Modern"; src: url("../fonts/KaTeX_Main-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Computer Modern"; src: url("../fonts/KaTeX_Main-Bold.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
+
 :root {
+  --font: "Computer Modern", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
   --board: #111d4f;
   --deep: #060b24;
   --text: #f2f5ff;
@@ -17,13 +21,13 @@ body {
   margin: 0;
   background: var(--board);
   color: var(--text);
-  font: 400 1rem/1.85 "Murecho", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+  font: 400 1.03rem/1.9 var(--font);
   overflow-wrap: anywhere;
   line-break: strict;
   overflow-x: clip;
 }
 h1, h2, h3, h4, p, ul, dl, dd { margin: 0; }
-h1, h2, h3, h4 { font-weight: 800; line-height: 1.45; text-wrap: balance; word-break: auto-phrase; }
+h1, h2, h3, h4 { font-weight: 700; line-height: 1.45; text-wrap: balance; word-break: auto-phrase; }
 a { color: var(--star); text-underline-offset: .2em; text-decoration-thickness: 1px; }
 a:hover { color: var(--text); text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--star); outline-offset: 3px; }
@@ -35,7 +39,7 @@ a:hover { color: var(--text); text-decoration-thickness: 2px; }
   .wrap { display: flex; justify-content: space-between; align-items: center; min-height: 68px; }
   a { color: var(--text); text-decoration: none; padding: 8px 0; }
   a:hover, a[aria-current] { text-decoration: underline; text-decoration-thickness: 3px; }
-  .site-title { font: 500 1.3rem/1.5 "Jost", "Futura", "Century Gothic", sans-serif; }
+  .site-title { font-size: 1.3rem; }
   nav { display: flex; gap: 28px; }
 }
 
@@ -46,8 +50,9 @@ a:hover { color: var(--text); text-decoration-thickness: 2px; }
     grid-template-areas: "intro sky" "control sky";
   }
   .intro { grid-area: intro; align-self: end; }
-  h1 { font: 500 clamp(4.2rem, calc(16vw - 96px), 7rem)/.98 "Jost", "Futura", "Century Gothic", sans-serif; letter-spacing: -.02em; margin-left: -.03em; }
-  h1 span { display: block; }
+  .intro { container-type: inline-size; }
+  h1 { font-size: clamp(2.3rem, 17.8cqi, 5.2rem); font-weight: 400; line-height: 1.1; white-space: nowrap; }
+  h1 small { display: block; font-size: .42em; margin-top: .55em; letter-spacing: .08em; }
   .intro p { margin-top: 24px; font-size: 1.06rem; word-break: auto-phrase; }
 }
 #sky { grid-area: sky; display: block; width: 100%; aspect-ratio: 1; }
@@ -64,35 +69,33 @@ a:hover { color: var(--text); text-decoration-thickness: 2px; }
   }
 }
 
-.row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px 48px; padding-top: 88px; scroll-margin-top: -40px; }
-.row > h2 { font-size: 1.6rem; }
+.row { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px 48px; padding-top: 88px; scroll-margin-top: -40px; }
+.row > h2 { font-size: 1.4rem; }
 .group { font-size: 1.15rem; margin: 48px 0 16px; }
 .group:first-child { margin-top: 5px; }
 
 .pubs, .entries { list-style: none; padding: 0; }
-.pubs li { display: grid; grid-template-columns: 64px minmax(0, 1fr); padding: 12px 0; }
-.pubs .year { font-variant-numeric: tabular-nums; color: var(--sub); }
+.pubs li { padding: 12px 0; }
 .pubs p { font-size: .9rem; line-height: 1.75; color: var(--sub); max-width: 52em; }
 .pubs .title { font-size: 1.05rem; font-weight: 600; line-height: 1.6; color: var(--text); margin-bottom: 4px; }
-.pubs strong { color: var(--text); font-weight: 800; }
-#activity { margin-top: 36px; }
+.pubs .tags { display: flex; gap: 18px; }
+.pubs strong { color: var(--text); font-weight: 700; }
 
 .entries li { display: grid; grid-template-columns: 160px minmax(0, 1fr); padding-bottom: 36px; }
-.entries time, .date { color: var(--sub); font-size: .94rem; line-height: 2; }
+.entries time { color: var(--sub); font-size: .94rem; line-height: 2; }
 .entries h3 { font-size: 1.15rem; line-height: 1.6; margin: 0; }
 .entries p { margin: 6px 0 0; max-width: 42em; }
 
-.career > div { display: grid; grid-template-columns: 220px minmax(0, 1fr); padding-bottom: 22px; }
-.career dt { color: var(--sub); }
-
-.button {
-  display: inline-block; margin-top: 8px; padding: 8px 20px;
-  background: var(--star); color: var(--deep); font-weight: 600; text-decoration: none; border-radius: 4px;
-  &:hover { background: var(--text); color: var(--deep); }
-}
+.career { border-collapse: collapse; }
+.career th { font-weight: 400; color: var(--sub); }
+.career th, .career td { text-align: left; vertical-align: top; padding: 0 56px 18px 0; }
+.career td:first-child { white-space: nowrap; }
+.toc { list-style: none; padding: 0; columns: 2; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 48px; }
+.pair h3 { font-size: 1.15rem; margin-bottom: 6px; }
 
 .page { padding-top: 64px; }
-.page-header { margin-bottom: 48px; h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); max-width: 22em; } .date { margin-top: 8px; } }
+.page-header { margin-bottom: 48px; h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); max-width: 22em; } }
 .prose {
   > * { max-width: 44em; }
   > .entries { max-width: none; }
@@ -126,7 +129,8 @@ a:hover { color: var(--text); text-decoration-thickness: 2px; }
   .group { margin-top: 36px; }
 }
 @media (max-width: 600px) {
-  .pubs li { grid-template-columns: 52px minmax(0, 1fr); }
-  .entries li, .career > div { grid-template-columns: minmax(0, 1fr); }
+  .career th, .career td { padding-right: 20px; }
+  .toc { columns: 1; }
+  .entries li { grid-template-columns: minmax(0, 1fr); }
   .page { padding-top: 40px; }
 }

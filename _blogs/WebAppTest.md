@@ -11,7 +11,7 @@ date: 2026-01-20
 
 以下のリンクをクリックしてアクセスしてください：
 
-[**シンプルメモ帳アプリを開く**](https://takiya21.github.io/WebAppTest/)
+[**シンプルメモ帳アプリを開く** →](https://takiya21.github.io/WebAppTest/)
 
 
 ## 機能

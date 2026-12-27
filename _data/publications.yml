@@ -1,79 +1,71 @@
-# 業績。新しいものを上に書く。me と同じ文字列は著者名の中で太字になる。
-- group: 論文
+# 業績。me と同じ文字列は著者名の中で太字になる。notes は1行ずつ、tags は並べて表示する。
+- group: 国内会議
   items:
-    - year: 2025
-      title: Visual Feature Analysis on Selective Appetite in Individuals with Autism Spectrum Disorders
-      lang: en
-      url: https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0325416
-      authors: Kazunori Terada, Taku Imaizumi, Kazuhiro Ueda, Natsuki Nishikawa, Haruto Yoshida, Yukiya Taki, Shunsuke Fujii, Lu Li, Masashi Komori, Kunihito Kato, et al.
-      me: Yukiya Taki
-      venue: PLOS One 20(6) e0325416、2025年6月
-    - year: 2025
-      title: 大規模視覚言語モデルによる個人ごとの好み推定と判断根拠生成
-      url: https://www.jstage.jst.go.jp/article/jjspe/91/3/91_411/_article/-char/ja
-      authors: 吉田 温登, 滝 之弥, 加藤 邦人, 寺田 和憲
+    - title: 大規模視覚言語モデルによる木目官能検査の自動化と判断根拠生成
+      authors: 吉田温登, 滝之弥, 加藤邦人, 寺田和憲, 篠井暖, 塩澤安生
+      me: 滝之弥
+      notes: [第27回 画像の認識・理解シンポジウム MIRU2024]
+      tags: [IS3-099, "2024.8.9"]
+    - title: 自閉スペクトラム症者と定型発達者の感覚処理特性
+      authors: 藤井 俊輔, 滝 之弥, 吉田 温登, 西川 菜月, 小森 政嗣, 植田 一博, 加藤 邦人, 原 武史, 熊崎 博一, 寺田 和憲
       me: 滝 之弥
-      venue: 精密工学会誌 2025年 91巻 3号 p. 411-417
-    - year: 2022
-      title: Modeling Kansei Index for Images and Impression Estimation Using Fine Tuning
-      lang: en
-      authors: Yukiya Taki, Kunihito Kato, Kazunori Terada, Kensuke Tobitani
-      me: Yukiya Taki
-      venue: ICMR2022 Workshop Proceedings, pp.7-12 (2022)
+      notes: [第38回人工知能学会全国大会 JSAI2024]
+    - title: 大規模視覚言語モデルによる個人の好み判定と判断根拠生成
+      authors: 滝 之弥, 吉田温登, 加藤 邦人, 寺田 和憲
+      me: 滝 之弥
+      notes: [動的画像処理実利用化ワークショップ DIA2024]
+    - title: 画像に対する感性指標構築とファインチューニングを用いた印象推定
+      authors: 滝 之弥, 加藤 邦人, 寺田 和憲, 飛谷 謙介
+      me: 滝 之弥
+      notes: [第28回画像センシングシンポジウム SSII2022]
+      tags: [IS3-08, "2022.6.10"]
 - group: 国際会議
   items:
-    - year: 2024
-      title: Autistic Adults Have Selective Visual Appetite for Fried Eggs
+    - title: Autistic Adults Have Selective Visual Appetite for Fried Eggs
       lang: en
       authors: Kazunori Terada, Hirokazu Kumazaki, Kazuhiro Ueda, Natsuki Nishikawa, Haruto Yoshida, Yukiya Taki, Shunsuke Fujii, Masashi Komori, Kunihito Kato
       me: Yukiya Taki
-      venue: INSAR2024 (International Society for Autism Research)
-    - year: 2023
-      title: Visual Impression Estimation System Considering Attribute Information
+      notes: [INSAR2024 (International Society for Autism Research)]
+    - title: Visual Impression Estimation System Considering Attribute Information
       lang: en
       url: https://www.spiedigitallibrary.org/conference-proceedings-of-spie/12749/127490P/Visual-impression-estimation-system-considering-attribute-information/10.1117/12.2691716.short
       authors: Taki, Yukiya, et al.
       me: Taki, Yukiya
-      venue: IQCAV 2023 (International Conference on Quality Control by Artificial Vision)
-    - year: 2022
-      title: Modeling Kansei Index for Images and Impression Estimation Using Fine Tuning
+      notes: [IQCAV 2023 (International Conference on Quality Control by Artificial Vision)]
+    - title: Modeling Kansei Index for Images and Impression Estimation Using Fine Tuning
       lang: en
       url: https://dl.acm.org/doi/abs/10.1145/3512730.3533717
       authors: Taki Yukiya, et al.
       me: Taki Yukiya
-      venue: ICMR2022 Multimedia Workshop
-- group: 国内会議
+      notes: [ICMR2022 Multimedia Workshop]
+- group: 論文
   items:
-    - year: 2024
-      title: 大規模視覚言語モデルによる木目官能検査の自動化と判断根拠生成
-      authors: 吉田温登, 滝之弥, 加藤邦人, 寺田和憲, 篠井暖, 塩澤安生
-      me: 滝之弥
-      venue: 第27回 画像の認識・理解シンポジウム MIRU2024、IS3-099、2024.8.9
-    - year: 2024
-      title: 自閉スペクトラム症者と定型発達者の感覚処理特性
-      authors: 藤井 俊輔, 滝 之弥, 吉田 温登, 西川 菜月, 小森 政嗣, 植田 一博, 加藤 邦人, 原 武史, 熊崎 博一, 寺田 和憲
+    - title: Visual Feature Analysis on Selective Appetite in Individuals with Autism Spectrum Disorders
+      lang: en
+      url: https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0325416
+      authors: Kazunori Terada, Taku Imaizumi, Kazuhiro Ueda, Natsuki Nishikawa, Haruto Yoshida, Yukiya Taki, Shunsuke Fujii, Lu Li, Masashi Komori, Kunihito Kato, et al.
+      me: Yukiya Taki
+      notes: [PLOS One 20(6) e0325416 | 2025年6月]
+    - title: 大規模視覚言語モデルによる個人ごとの好み推定と判断根拠生成
+      url: https://www.jstage.jst.go.jp/article/jjspe/91/3/91_411/_article/-char/ja
+      authors: 吉田 温登, 滝 之弥, 加藤 邦人, 寺田 和憲
       me: 滝 之弥
-      venue: 第38回人工知能学会全国大会 JSAI2024
-    - year: 2024
-      title: 大規模視覚言語モデルによる個人の好み判定と判断根拠生成
-      authors: 滝 之弥, 吉田温登, 加藤 邦人, 寺田 和憲
-      me: 滝 之弥
-      venue: 動的画像処理実利用化ワークショップ DIA2024
-    - year: 2022
-      title: 画像に対する感性指標構築とファインチューニングを用いた印象推定
-      authors: 滝 之弥, 加藤 邦人, 寺田 和憲, 飛谷 謙介
-      me: 滝 之弥
-      venue: 第28回画像センシングシンポジウム SSII2022、IS3-08、2022.6.10
+      notes: [精密工学会誌 2025 年 91 巻 3 号 p. 411-417]
+    - title: Modeling Kansei Index for Images and Impression Estimation Using Fine Tuning
+      lang: en
+      authors: Yukiya Taki, Kunihito Kato, Kazunori Terada, Kensuke Tobitani
+      me: Yukiya Taki
+      notes: ["ICMR2022 Workshop Proceedings, pp.7-12 (2022)"]
 - group: 特許
   items:
-    - year: 2025
-      title: 大規模視覚言語モデルによる外観検査方法および判断根拠生成型推定方法
+    - title: 大規模視覚言語モデルによる、判断根拠生成型の個別嗜好推定方法
+      authors: 加藤 邦人, 滝 之弥, 吉田 温登, 寺田 和憲
+      me: 滝 之弥
+      notes: ["特願2024-020817 | 出願日：2024.2.15"]
+      tags: [国内特許]
+    - title: 大規模視覚言語モデルによる外観検査方法および判断根拠生成型推定方法
       url: https://patentscope2.wipo.int/search/ja/WO2025115537
       authors: 加藤 邦人, 山田 悠正, 滝 之弥, 吉田 温登, 寺田 和憲
       me: 滝 之弥
-      venue: 国際特許、公開番号 WO/2025/115537（公開日 2025.5.6）、国際出願番号 PCT/JP2024/039341（国際出願日 2024.11.6）
-    - year: 2024
-      title: 大規模視覚言語モデルによる、判断根拠生成型の個別嗜好推定方法
-      authors: 加藤 邦人, 滝 之弥, 吉田 温登, 寺田 和憲
-      me: 滝 之弥
-      venue: 国内特許、特願2024-020817（出願日 2024.2.15）
+      notes: ["公開番号:WO/2025/115537 | 公開日:2025.5.6", "国際出願番号:PCT/JP2024/039341 | 国際出願日:2024.11.6"]
+      tags: [国際特許]

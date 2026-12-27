@@ -1,3 +1,4 @@
+// 星のデータ: https://github.com/ofrohn/d3-celestial （LICENSE.txt）
 // 岐阜市から見上げた星空を、星座早見盤と同じ向き（上が北、左が東）で描く
 const LAT = 35.42, LON = 136.76;
 const RAD = Math.PI / 180, HOUR = 3600e3;
@@ -48,7 +49,7 @@ function draw(t) {
   }
   ctx.stroke();
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.font = `800 ${rim * .56}px ${font}`;
+  ctx.font = `700 ${rim * .56}px ${font}`;
   for (const [c, x, y] of [["北", 0, -1], ["東", -1, 0], ["南", 0, 1], ["西", 1, 0]]) ctx.fillText(c, x * (R + rim / 2), y * (R + rim / 2));
 
   ctx.fillStyle = "#060b24";

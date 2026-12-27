@@ -12,7 +12,7 @@ app_url: https://takiya21.github.io/WebAppTest/
 
 以下のリンクをクリックしてアクセスしてください：
 
-[**シンプルメモ帳アプリを開く**](https://takiya21.github.io/WebAppTest/)
+[**シンプルメモ帳アプリを開く** →](https://takiya21.github.io/WebAppTest/)
 
 
 ## 機能
