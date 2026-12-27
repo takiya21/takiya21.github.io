@@ -1,0 +1,7 @@
+# ギター練習ページ(/guitar/)に載せる曲。1曲ごとに下へ足す。
+# title は guitar/ に置いたHTMLのファイル名(.html を除く)と同じにする。
+- title: ゴーストバスター
+  date: 2026-12-27
+  key: F# メジャー
+  capo: 2
+  tuning: レギュラー

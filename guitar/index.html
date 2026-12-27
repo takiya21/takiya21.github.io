@@ -1,0 +1,23 @@
+---
+layout: page
+title: ギター練習
+permalink: /guitar/
+---
+<p>自分の練習用に作った、曲ごとのTAB譜ページです。歌詞と譜面を含むため、開くには合言葉が必要です。</p>
+
+<h2>曲の一覧</h2>
+
+{% assign songs = site.data.songs | sort: "date" | reverse %}
+<ul class="entries">
+  {% for song in songs %}
+  <li>
+    <time datetime="{{ song.date | date: '%Y-%m-%d' }}">{{ song.date | date: "%Y年%m月%d日" }}</time>
+    <div>
+      <h3><a href="{{ '/guitar/' | append: song.title | append: '.html' | relative_url }}">{{ song.title }}</a></h3>
+      <p>キー: {{ song.key }} / カポ: {{ song.capo | default: "なし" }} / チューニング: {{ song.tuning }}</p>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+
+<p><a href="{{ '/apps/GuitarPractice.html' | relative_url }}">このページの機能と使い方</a></p>
