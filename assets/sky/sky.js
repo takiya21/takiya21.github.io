@@ -1,6 +1,6 @@
 // 星のデータ: https://github.com/ofrohn/d3-celestial （LICENSE.txt）
-// 岐阜市から見上げた星空を、星座早見盤と同じ向き（上が北、左が東）で描く
-const LAT = 35.42, LON = 136.76;
+// 浜松市から見上げた星空を、星座早見盤と同じ向き（上が北、左が東）で描く
+const LAT = 34.71, LON = 137.73;
 const RAD = Math.PI / 180, HOUR = 3600e3;
 const canvas = document.getElementById("sky");
 const slider = document.getElementById("sky-time");
