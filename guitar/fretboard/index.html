@@ -1,0 +1,68 @@
+---
+layout: default
+title: ギター指板図（コードとスケール）
+permalink: /guitar/fretboard/
+---
+<link rel="stylesheet" href="{{ '/guitar/fretboard/style.css' | relative_url }}">
+<article class="wrap page scale">
+  <header class="page-header">
+    <h1>ギター指板図</h1>
+    <p>コードの形を覚えて、同じ場所のスケールの音でソロにつなげるためのページです（レギュラーチューニング）。</p>
+  </header>
+
+  <fieldset id="view"><legend>見るもの</legend></fieldset>
+  <fieldset id="keys"><legend>ルート（キー）</legend></fieldset>
+  <div class="controls">
+    <label data-view="chord">コード <select id="type"></select></label>
+    <label>スケール <select id="scale"></select></label>
+    <label>丸の中 <select id="label"></select></label>
+  </div>
+  <fieldset id="places"><legend>押さえる場所</legend></fieldset>
+
+  <h2 id="title" aria-live="polite"></h2>
+  <p id="about"></p>
+  <div id="board" class="board" tabindex="0" aria-label="指板図（横に動かせます）"></div>
+  <p class="legend" data-view="chord"><span><i class="root"></i>ルート</span> <span><i class="tone"></i>コードの形</span> <span><i class="same"></i>コードと同じ音</span> <span><i class="passing"></i>スケールの音</span></p>
+  <p class="legend" data-view="scale"><span><i class="root"></i>ルート</span> <span><i class="tone"></i>スケールの音</span> <span><i class="faint"></i>選んだポジションの外</span></p>
+  <div class="buttons">
+    <button id="strum" type="button" data-view="chord">1. コードを鳴らす</button>
+    <button id="arpeggio" type="button" data-view="chord">2. 形の音を1つずつ</button>
+    <button id="run" type="button" data-view="chord">3. まわりの音も入れて</button>
+    <button id="play" type="button" data-view="scale">低い音から順に鳴らす</button>
+  </div>
+  <table id="notes"><tbody></tbody></table>
+
+  <h3 class="allTitle">全部の場所の実際の音</h3>
+  <p class="allNote">右下の小さい数字は音の高さで、1つ増えると1オクターブ上がります（C4が真ん中のド）。黄色はルート、青は選んでいるコードかスケールの音です。押すと鳴ります。</p>
+  <div id="all" class="board" tabindex="0" aria-label="全部の場所の音（横に動かせます）"></div>
+
+  <div data-view="chord">
+    <h2>ソロに生かす練習</h2>
+    <ol>
+      <li>形を押さえて鳴らし、ルートの場所を覚えます。</li>
+      <li>同じ形のまま1音ずつ弾きます。これだけでコードに合うフレーズになります。</li>
+      <li>まわりのスケールの音を間にはさみ、最後は形の中の音（ルートか3度）で止めます。</li>
+      <li>同じコードの次の場所へ移り、同じことをします。</li>
+    </ol>
+
+    <h2 id="listTitle"></h2>
+    <p>押さえ方を押すと、上の指板に出ます。数字は指番号（1=人差し指、2=中指、3=薬指、4=小指）、左の数字はフレットです。「320003」のような数字は、6弦から順のフレットです（xは弾かない弦）。</p>
+    <div class="filters">
+      <fieldset id="zones"><legend>場所</legend></fieldset>
+      <fieldset id="strings"><legend>ルートの弦</legend></fieldset>
+    </div>
+    <div id="list"></div>
+  </div>
+
+  <h2>見方</h2>
+  <ul>
+    <li>上が1弦（細い弦）、下が6弦（太い弦）です。左端の0は開放弦です。</li>
+    <li data-view="chord">ローは0〜4、ミドルは5〜11、ハイは12フレットからで、ルートのフレットで分けています。D と D# はいちばん低い形が5〜6フレットから始まるため、ローの形はありません。</li>
+    <li data-view="chord">5度の音を省いた形もあります。</li>
+    <li data-view="scale">ポジションは、手をあまり動かさずに弾ける範囲です。ペンタトニックは1本の弦に2音ずつ、7音のスケールは3音ずつ並べています。ブルースは、マイナーペンタトニックの範囲にb5の音を足しています。</li>
+    <li>カポを付けるときは、カポの位置を0フレットと考え、押さえ方のルートを選んでください。実際の音は、カポの分だけ高くなります。</li>
+  </ul>
+  <p><a href="{{ '/guitar/' | relative_url }}">ギター練習へ戻る</a></p>
+  <noscript><p>この図を表示するには、JavaScriptを有効にしてください。</p></noscript>
+</article>
+<script type="module" src="{{ '/guitar/fretboard/page.js' | relative_url }}"></script>
