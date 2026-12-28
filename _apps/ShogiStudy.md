@@ -12,7 +12,7 @@ date: 2026-12-29
 
 自分専用のサイトなので、開けるのは登録した自分の機器だけです。プログラムは[GitHub](https://github.com/takiya21/shogi-trainer)に置いています。
 
-<img src="/assets/img/shogi-study.png" width="375" height="1050" loading="lazy" style="max-width: 100%; height: auto" alt="研究サイトの画面。上から、勝率の帯、将棋盤、手を進めるボタン、評価値グラフ、上位3手の評価値と読み筋が並んでいる">
+<img src="/assets/img/shogi-study.png" width="375" height="900" loading="lazy" style="max-width: 100%; height: auto" alt="研究サイトの画面。上から、勝率の帯、将棋盤、手を進めるボタン、上位3手の候補と評価値、評価値グラフが並んでいる">
 
 ## 機能
 
