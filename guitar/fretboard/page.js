@@ -51,6 +51,7 @@ const pickType = (id, form) => { state.type = id; state.form = form; state.scale
 $('type').onchange = () => { pickType($('type').value, 0); draw(); mark(); };
 $('type').value = state.type;
 $('scale').onchange = () => { state.scale = $('scale').value; state.position = 0; draw(); };
+$('places').onchange = () => { state[state.view === 'chord' ? 'form' : 'position'] = Number($('places').value); draw(); mark(); };
 $('label').onchange = () => { state.label[state.view] = $('label').value; draw(); };
 for (const [id, text] of [['all', '全部'], ...Object.entries(ZONES).map(([k, z]) => [k, z.name])]) $('zones').append(radio('zone', id, text, id === 'all', () => { state.zone = id; list(); }));
 for (const [id, text] of [['all', '両方'], ['6', '6弦'], ['5', '5弦']]) $('strings').append(radio('string', id, text, id === 'all', () => { state.string = id; list(); }));
@@ -75,10 +76,9 @@ function chordView(scale) {
   const notes = chordNotes(state.key, state.type), forms = formsOf(state.key, state.type), form = forms[state.form];
   const used = form.frets.filter((f) => f > 0), from = Math.max(0, Math.min(...(form.frets.includes(0) ? [0] : used)) - 1), to = Math.min(FRETS, Math.max(...used) + 1);
   return {
-    notes, from, to, focus: from, place: state.form,
-    title: `${nameOf(state.type)}　${where(form)}（${ZONES[form.zone].name}）`,
-    about: state.scale ? `重ねているスケール: ${scale[0].name} ${SCALES[state.scale].name}` : 'コードの音だけを出しています。',
-    places: forms.map((f) => `${ZONES[f.zone].name}: ${where(f)}`),
+    notes, from, to, place: state.form,
+    name: nameOf(state.type), where: `${where(form)}（${ZONES[form.zone].name}）`,
+    places: forms.map((f) => `${ZONES[f.zone].name}: ${where(f)}`.replace('ルート 開放の形', ' 開放').replace('（開放）', '')),
     dot(s, f, pitch) {
       const tone = notes.find((n) => n.pitch === pitch), n = tone ?? scale.find((a) => a.pitch === pitch);
       if (!n) return null;
@@ -97,9 +97,8 @@ function scaleView(scale) {
   // 「全部」のときは1番の形で鳴らす
   const played = new Set((chosen ?? all[0]).spots.map((s) => `${s.string}-${s.fret}`));
   return {
-    notes: scale, focus: chosen ? chosen.from : 0, place: state.position,
-    title: `${scale[0].name} ${SCALES[state.scale].name}${chosen ? `　ポジション${state.position}` : ''}`,
-    about: SCALES[state.scale].about,
+    notes: scale, from: chosen ? chosen.from : 0, to: chosen ? chosen.to : 0, place: state.position,
+    name: `${scale[0].name} ${SCALES[state.scale].name}`, where: chosen ? `ポジション${state.position}（${chosen.from}〜${chosen.to}フレット）` : '全部の場所',
     places: ['全部', ...all.map((p, i) => `${i + 1}（${p.from}〜${p.to}フレット）`)],
     dot(s, f, pitch) {
       const n = scale.find((a) => a.pitch === pitch), spot = `${s}-${f}`;
@@ -115,16 +114,19 @@ function draw() {
   scaleOptions(chord ? CHORDS[state.type].scales : null);
   $('label').replaceChildren(...Object.entries(LABELS).filter(([id]) => chord || id !== 'finger').map(([id, text]) => new Option(text, id)));
   $('label').value = state.label[state.view];
-  $('places').replaceChildren($('places').firstElementChild, ...v.places.map((text, i) => radio('place', i, text, i === v.place, () => {
-    if (chord) state.form = i; else state.position = i;
-    draw(); mark(); $('places').querySelector(':checked').focus();
-  })));
-  $('title').textContent = v.title;
-  $('about').textContent = v.about;
+  $('places').replaceChildren(...v.places.map((text, i) => new Option(text, i)));
+  $('places').value = v.place;
+  $('name').textContent = v.name;
+  $('where').textContent = v.where;
+  $('about').textContent = chord ? '' : SCALES[state.scale].about;
+  $('now-place').textContent = v.places[v.place];
+  $('now-kind').textContent = chord ? nameOf(state.type) : SCALES[state.scale].name;
+  $('now-kind').previousElementSibling.textContent = chord ? 'コード' : 'スケール';
+  $('now-key').textContent = KEYS[state.key].join(' / ');
   $('notes').tBodies[0].innerHTML = [['音名', 'name'], ['度数', 'degree']].map(([t, k]) => `<tr><th scope="row">${t}</th>${v.notes.map((n) => `<td>${n[k]}</td>`).join('')}</tr>`).join('');
 
-  const w = LEFT + FRETS * STEP + 14, h = TOP + 5 * GAP + 52, p = [], left = v.focus === 0 ? 20 : LEFT + (v.focus - 1) * STEP;
-  if (chord) p.push(`<rect class="near" x="${left}" y="4" width="${LEFT + v.to * STEP - left}" height="${yOf(6) + 18}" rx="6"/>`);
+  const w = LEFT + FRETS * STEP + 14, h = TOP + 5 * GAP + 52, p = [], left = v.from === 0 ? 20 : LEFT + (v.from - 1) * STEP, right = LEFT + v.to * STEP;
+  if (chord) p.push(`<rect class="near" x="${left}" y="4" width="${right - left}" height="${yOf(6) + 18}" rx="6"/>`);
   for (const f of [3, 5, 7, 9, 15, 17, 19, 21]) p.push(`<circle class="inlay" cx="${xOf(f)}" cy="${yOf(3.5)}" r="8"/>`);
   p.push(`<circle class="inlay" cx="${xOf(12)}" cy="${yOf(2.5)}" r="8"/><circle class="inlay" cx="${xOf(12)}" cy="${yOf(4.5)}" r="8"/>`);
   for (let f = 0; f <= FRETS; f++) p.push(`<path class="${f ? 'fret' : 'nut'}" d="M${LEFT + f * STEP} ${yOf(1)}V${yOf(6)}"/><text class="no" x="${xOf(f)}" y="${yOf(6) + 38}">${f}</text>`);
@@ -133,9 +135,11 @@ function draw() {
     const d = v.dot(s, f, (OPEN[s - 1] + f) % 12);
     if (d) p.push(`<g class="dot ${d.kind}" data-midi="${OPEN[s - 1] + f}" data-spot="${s}-${f}"${d.tags}><title>${s}弦 ${f}フレット: ${d.n.name}（${d.n.degree}）</title><circle cx="${xOf(f)}" cy="${yOf(s)}" r="${d.small ? 12 : 16}"/><text x="${xOf(f)}" y="${yOf(s)}">${d.text}</text></g>`);
   }
-  $('board').innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${v.title}の指板図">${p.join('')}</svg>`;
+  $('board').innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${v.name} ${v.where}の指板図">${p.join('')}</svg>`;
   drawAll($('all'), v.notes);
-  $('board').scrollLeft = v.focus === 0 ? 0 : (left - 30) * $('board').firstElementChild.getBoundingClientRect().width / w;
+  // 選んだ場所が見えていないときだけ、指板を横に動かす
+  const box = $('board'), zoom = box.firstElementChild.getBoundingClientRect().width / w;
+  if (left * zoom < box.scrollLeft || right * zoom + 16 > box.scrollLeft + box.clientWidth) box.scrollLeft = (left - 30) * zoom;
 
   const q = new URLSearchParams({ view: state.view, root: v.notes[0].name });
   if (chord) q.set('type', state.type);
@@ -144,25 +148,66 @@ function draw() {
   history.replaceState(null, '', `#${q}`);
 }
 
-/** 小さな押さえ方の図。縦がフレット、左が6弦 */
+// ---- 指板の下の、前後へ移るボタン ----
+const KINDS = { chord: Object.keys(CHORDS), scale: Object.keys(SCALES) };
+const turn = (n, by, size) => (n + by + size) % size;
+
+/** ルートを1つ動かす。コードのときは、今と同じ弦のいちばん近い場所を選ぶ */
+function stepKey(by) {
+  const now = formsOf(state.key, state.type)[state.form];
+  state.key = turn(state.key, by, KEYS.length);
+  nearest(now);
+}
+function nearest(now) {
+  const far = (f) => (f.string === now.string ? 0 : 100) + Math.abs(f.root - now.root) + (f.open === now.open ? 0 : 0.5);
+  const forms = formsOf(state.key, state.type);
+  state.form = forms.indexOf([...forms].sort((a, b) => far(a) - far(b))[0]);
+}
+/** コード(スケール)を1つ動かす。端を越えたら、となりのルートへ移る */
+function stepKind(by) {
+  const chord = state.view === 'chord', ids = KINDS[state.view], at = ids.indexOf(chord ? state.type : state.scale), next = turn(at, by, ids.length);
+  const now = formsOf(state.key, state.type)[state.form];
+  if (at + by !== next) state.key = turn(state.key, by, KEYS.length);
+  if (chord) { pickType(ids[next], 0); nearest(now); } else { state.scale = ids[next]; state.position = 0; }
+}
+/** 場所を1つ動かす。端を越えたら、となりのコード(スケール)の最初か最後の場所へ移る */
+function stepPlace(by) {
+  const chord = state.view === 'chord', field = chord ? 'form' : 'position';
+  const size = () => (chord ? formsOf(state.key, state.type).length : positions(state.key, state.scale).length + 1);
+  const next = state[field] + by;
+  if (next >= 0 && next < size()) { state[field] = next; return; }
+  stepKind(by);
+  state[field] = by > 0 ? 0 : size() - 1;
+}
+$('steps').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const key = state.key;
+  ({ place: stepPlace, kind: stepKind, key: stepKey })[b.dataset.step](Number(b.dataset.by));
+  for (const input of $('keys').querySelectorAll('input')) input.checked = Number(input.value) === state.key;
+  draw();
+  if (state.key !== key) list(); else mark();
+};
+
+/** 小さな押さえ方の図。指板と同じ向きで、上が1弦、右がハイフレット */
 function diagram(f) {
-  const used = f.frets.filter((n) => n > 0), max = Math.max(...used), base = max <= 4 ? 1 : Math.min(...used), rows = Math.max(4, max - base + 1);
-  const x = (string) => 30 + (6 - string) * 15, y = (fret) => 20 + (fret - base + 0.5) * 18, p = [];
-  for (let s = 1; s <= 6; s++) p.push(`<path d="M${x(s)} 20V${20 + rows * 18}"/>`);
-  for (let r = 0; r <= rows; r++) p.push(`<path${r === 0 && base === 1 ? ' class="nut"' : ''} d="M30 ${20 + r * 18}H105"/>`);
-  if (base > 1) p.push(`<text class="no" x="10" y="${y(base)}">${base}</text>`);
+  const used = f.frets.filter((n) => n > 0), max = Math.max(...used), base = max <= 4 ? 1 : Math.min(...used), count = Math.max(4, max - base + 1);
+  const LEFT = 20, W = 27, H = 15, x = (fret) => LEFT + (fret - base + 0.5) * W, y = (string) => 10 + (string - 1) * H, p = [];
+  for (let s = 1; s <= 6; s++) p.push(`<path d="M${LEFT} ${y(s)}H${LEFT + count * W}"/>`);
+  for (let i = 0; i <= count; i++) p.push(`<path${i === 0 && base === 1 ? ' class="nut"' : ''} d="M${LEFT + i * W} ${y(1)}V${y(6)}"/>`);
+  for (let i = 0; i < count; i++) p.push(`<text class="no" x="${x(base + i)}" y="${y(6) + 17}">${base + i}</text>`);
   // 同じ指で同じフレットを2本以上押さえる所は、線でつなぐ
   for (const finger of [1, 2, 3, 4]) {
     const on = [1, 2, 3, 4, 5, 6].filter((s) => f.fingers[s - 1] === finger);
-    if (on.length > 1) p.push(`<path class="barre" d="M${x(on.at(-1))} ${y(f.frets[on[0] - 1])}H${x(on[0])}"/>`);
+    if (on.length > 1) p.push(`<path class="barre" d="M${x(f.frets[on[0] - 1])} ${y(on[0])}V${y(on.at(-1))}"/>`);
   }
   f.frets.forEach((fret, i) => {
     const s = i + 1;
-    if (fret === null) p.push(`<text class="no" x="${x(s)}" y="10">×</text>`);
-    else if (fret === 0) p.push(`<circle class="open${s === f.string ? ' root' : ''}" cx="${x(s)}" cy="10" r="4"/>`);
-    else p.push(`<circle${s === f.string ? ' class="home"' : ''} cx="${x(s)}" cy="${y(fret)}" r="7.5"/><text${s === f.string ? ' class="home"' : ''} x="${x(s)}" y="${y(fret)}">${f.fingers[i]}</text>`);
+    if (fret === null) p.push(`<text class="no" x="8" y="${y(s)}">×</text>`);
+    else if (fret === 0) p.push(`<circle class="open${s === f.string ? ' root' : ''}" cx="8" cy="${y(s)}" r="4"/>`);
+    else p.push(`<circle${s === f.string ? ' class="home"' : ''} cx="${x(fret)}" cy="${y(s)}" r="7"/><text${s === f.string ? ' class="home"' : ''} x="${x(fret)}" y="${y(s)}">${f.fingers[i]}</text>`);
   });
-  return `<svg viewBox="0 0 114 ${24 + rows * 18}" aria-hidden="true">${p.join('')}</svg>`;
+  return `<svg viewBox="0 0 ${LEFT + count * W + 4} ${y(6) + 26}" aria-hidden="true">${p.join('')}</svg>`;
 }
 
 function list() {

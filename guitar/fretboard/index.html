@@ -15,13 +15,17 @@ permalink: /guitar/fretboard/
   <div class="controls">
     <label data-view="chord">コード <select id="type"></select></label>
     <label>スケール <select id="scale"></select></label>
+    <label>場所 <select id="places"></select></label>
     <label>丸の中 <select id="label"></select></label>
   </div>
-  <fieldset id="places"><legend>押さえる場所</legend></fieldset>
 
-  <h2 id="title" aria-live="polite"></h2>
-  <p id="about"></p>
+  <h2 id="title" aria-live="polite"><span id="name"></span><small id="where"></small></h2>
   <div id="board" class="board" tabindex="0" aria-label="指板図（横に動かせます）"></div>
+  <div id="steps">
+    <div role="group" aria-label="場所"><button type="button" data-step="place" data-by="-1" aria-label="前の場所">◀</button><p><small>場所</small><b id="now-place"></b></p><button type="button" data-step="place" data-by="1" aria-label="次の場所">▶</button></div>
+    <div role="group" aria-label="コード"><button type="button" data-step="kind" data-by="-1" aria-label="前のコード">◀</button><p><small>コード</small><b id="now-kind"></b></p><button type="button" data-step="kind" data-by="1" aria-label="次のコード">▶</button></div>
+    <div role="group" aria-label="ルート"><button type="button" data-step="key" data-by="-1" aria-label="前のルート">◀</button><p><small>ルート</small><b id="now-key"></b></p><button type="button" data-step="key" data-by="1" aria-label="次のルート">▶</button></div>
+  </div>
   <p class="legend" data-view="chord"><span><i class="root"></i>ルート</span> <span><i class="tone"></i>コードの形</span> <span><i class="same"></i>コードと同じ音</span> <span><i class="passing"></i>スケールの音</span></p>
   <p class="legend" data-view="scale"><span><i class="root"></i>ルート</span> <span><i class="tone"></i>スケールの音</span> <span><i class="faint"></i>選んだポジションの外</span></p>
   <div class="buttons">
@@ -35,6 +39,7 @@ permalink: /guitar/fretboard/
   <h3 class="allTitle">全部の場所の実際の音</h3>
   <p class="allNote">右下の小さい数字は音の高さで、1つ増えると1オクターブ上がります（C4が真ん中のド）。黄色はルート、青は選んでいるコードかスケールの音です。押すと鳴ります。</p>
   <div id="all" class="board" tabindex="0" aria-label="全部の場所の音（横に動かせます）"></div>
+  <p id="about" data-view="scale"></p>
 
   <div data-view="chord">
     <h2>ソロに生かす練習</h2>
@@ -46,7 +51,7 @@ permalink: /guitar/fretboard/
     </ol>
 
     <h2 id="listTitle"></h2>
-    <p>押さえ方を押すと、上の指板に出ます。数字は指番号（1=人差し指、2=中指、3=薬指、4=小指）、左の数字はフレットです。「320003」のような数字は、6弦から順のフレットです（xは弾かない弦）。</p>
+    <p>押さえ方を押すと、上の指板に出ます。数字は指番号（1=人差し指、2=中指、3=薬指、4=小指）、下の数字はフレットです。向きは指板と同じで、上が1弦、下が6弦です。「320003」のような数字は、6弦から順のフレットです（xは弾かない弦）。</p>
     <div class="filters">
       <fieldset id="zones"><legend>場所</legend></fieldset>
       <fieldset id="strings"><legend>ルートの弦</legend></fieldset>
@@ -56,6 +61,7 @@ permalink: /guitar/fretboard/
 
   <h2>見方</h2>
   <ul>
+    <li>指板の下の ◀ ▶ で、前後の場所・コード（スケール）・ルートへ移れます。最後の場所の次は次のコードへ、最後のコードの次は次のルートへ続きます。</li>
     <li>上が1弦（細い弦）、下が6弦（太い弦）です。左端の0は開放弦です。</li>
     <li data-view="chord">ローは0〜4、ミドルは5〜11、ハイは12フレットからで、ルートのフレットで分けています。D と D# はいちばん低い形が5〜6フレットから始まるため、ローの形はありません。</li>
     <li data-view="chord">5度の音を省いた形もあります。</li>
