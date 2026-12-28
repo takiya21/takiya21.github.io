@@ -28,6 +28,7 @@ twitter_username: YukyaTaki
 github_username:  takiya21
 
 # Build settings
+timezone: Asia/Tokyo # 日付を日本時間で扱う(ないと、日本の朝9時まで当日の記事が公開されない)
 theme: minima
 plugins:
   - jekyll-feed
