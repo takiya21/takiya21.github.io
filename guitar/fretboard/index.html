@@ -3,7 +3,11 @@ layout: default
 title: ギター指板図（コードとスケール）
 permalink: /guitar/fretboard/
 ---
-<link rel="stylesheet" href="{{ '/guitar/fretboard/style.css' | relative_url }}">
+{%- comment -%} 更新した直後に、古い部品が端末に残って新しいページと混ざらないよう、公開のたびに変わる番号を付ける {%- endcomment -%}
+{%- assign v = site.time | date: '?v=%s' -%}
+{%- assign here = '/guitar/fretboard/' | relative_url -%}
+<link rel="stylesheet" href="{{ here }}style.css{{ v }}">
+<script type="importmap">{"imports":{ {%- assign parts = 'theory,sound,allnotes,chords' | split: ',' -%}{%- for p in parts -%}"{{ here }}{{ p }}.js":"{{ here }}{{ p }}.js{{ v }}"{% unless forloop.last %},{% endunless %}{%- endfor -%} }}</script>
 <article class="wrap page scale">
   <header class="page-header">
     <h1>ギター指板図</h1>
@@ -74,4 +78,4 @@ permalink: /guitar/fretboard/
   <p><a href="{{ '/guitar/' | relative_url }}">ギター練習へ戻る</a></p>
   <noscript><p>この図を表示するには、JavaScriptを有効にしてください。</p></noscript>
 </article>
-<script type="module" src="{{ '/guitar/fretboard/page.js' | relative_url }}"></script>
+<script type="module" src="{{ here }}page.js{{ v }}"></script>
