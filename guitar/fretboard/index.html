@@ -25,9 +25,10 @@ permalink: /guitar/fretboard/
     <div role="group" aria-label="場所"><button type="button" data-step="place" data-by="-1" aria-label="前の場所">◀</button><p><small>場所</small><b id="now-place"></b></p><button type="button" data-step="place" data-by="1" aria-label="次の場所">▶</button></div>
     <div role="group" aria-label="コード"><button type="button" data-step="kind" data-by="-1" aria-label="前のコード">◀</button><p><small>コード</small><b id="now-kind"></b></p><button type="button" data-step="kind" data-by="1" aria-label="次のコード">▶</button></div>
     <div role="group" aria-label="ルート"><button type="button" data-step="key" data-by="-1" aria-label="前のルート">◀</button><p><small>ルート</small><b id="now-key"></b></p><button type="button" data-step="key" data-by="1" aria-label="次のルート">▶</button></div>
+    <div role="group" aria-label="このキーのコード" data-view="scale"><button type="button" data-step="chord" data-by="-1" aria-label="このキーの前のコード">◀</button><p><small>このキーのコード</small><b id="now-chord" aria-live="polite"></b></p><button type="button" data-step="chord" data-by="1" aria-label="このキーの次のコード">▶</button></div>
   </div>
   <p class="legend" data-view="chord"><span><i class="root"></i>ルート</span> <span><i class="tone"></i>コードの形</span> <span><i class="same"></i>コードと同じ音</span> <span><i class="passing"></i>スケールの音</span></p>
-  <p class="legend" data-view="scale"><span><i class="root"></i>ルート</span> <span><i class="tone"></i>スケールの音</span> <span><i class="faint"></i>選んだポジションの外</span></p>
+  <p class="legend" data-view="scale"><span data-over="off"><i class="root"></i>ルート</span> <span data-over="off"><i class="tone"></i>スケールの音</span> <span data-over="on"><i class="root"></i>コードのルート</span> <span data-over="on"><i class="tone"></i>コードの音</span> <span data-over="on"><i class="passing"></i>ほかのスケールの音</span> <span data-over="on"><i class="same"></i>スケールにないコードの音</span> <span><i class="faint"></i>選んだポジションの外</span></p>
   <div class="buttons">
     <button id="strum" type="button" data-view="chord">1. コードを鳴らす</button>
     <button id="arpeggio" type="button" data-view="chord">2. 形の音を1つずつ</button>
@@ -62,6 +63,7 @@ permalink: /guitar/fretboard/
   <h2>見方</h2>
   <ul>
     <li>指板の下の ◀ ▶ で、前後の場所・コード（スケール）・ルートへ移れます。最後の場所の次は次のコードへ、最後のコードの次は次のルートへ続きます。</li>
+    <li data-view="scale">「このキーのコード」の ◀ ▶ を押すと、スケールとポジションはそのままで、そのキーのコードがⅠ、Ⅱ、Ⅲ…の順に重なります。フレーズの終わりをコードの音にすると、コードに合って聞こえます。ペンタトニックとブルースでは、同じルートのメジャーかマイナーのコードを使います。</li>
     <li>上が1弦（細い弦）、下が6弦（太い弦）です。左端の0は開放弦です。</li>
     <li data-view="chord">ローは0〜4、ミドルは5〜11、ハイは12フレットからで、ルートのフレットで分けています。D と D# はいちばん低い形が5〜6フレットから始まるため、ローの形はありません。</li>
     <li data-view="chord">5度の音を省いた形もあります。</li>

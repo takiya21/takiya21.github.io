@@ -94,7 +94,10 @@
 #steps p { align-self: center; padding: 0 6px; text-align: center; line-height: 1.35; white-space: nowrap; overflow: hidden; }
 #steps small { display: block; color: var(--sub); font-size: .8rem; }
 #steps b { font-size: .98rem; }
+#steps [data-view="scale"] { grid-column: 3; }
 @media (max-width: 760px) {
+  #steps [data-view="scale"] { grid-column: auto; }
+  .legend[data-view="scale"] { min-height: 9.4em; align-content: flex-start; }
   .scale .controls { grid-template-columns: minmax(0, 1fr); }
   .scale .controls label { display: grid; grid-template-columns: 5em minmax(0, 1fr); align-items: center; }
   .scale .controls select { margin: 0; }

@@ -38,6 +38,19 @@ export function spellBest(key, degrees) {
 }
 export const scaleNotes = (key, scale) => spellBest(key, SCALES[scale].degrees);
 
+// 5音や6音のスケールは、同じキーの7音のスケールからコードを作る
+const PARENT = { majorPentatonic: 'major', minorPentatonic: 'minor', blues: 'minor' };
+const TRIADS = { '4,7': '', '3,7': 'm', '3,6': 'dim', '4,8': 'aug' };
+/** そのキーのコードを、スケールの順に7つ。音を1つおきに3つ重ねて作る */
+export function keyChords(key, scale) {
+  const base = scaleNotes(key, PARENT[scale] ?? scale);
+  return base.map((root, i) => {
+    const notes = [0, 2, 4].map((n) => base[(i + n) % 7]);
+    const suffix = TRIADS[notes.slice(1).map((n) => (n.pitch - root.pitch + 12) % 12).join()];
+    return { name: root.name + suffix, numeral: root.degree.replace(/\d/, (n) => 'ⅠⅡⅢⅣⅤⅥⅦ'[n - 1]) + suffix, notes };
+  });
+}
+
 /** ポジション。[{ spots: [{ string, fret }], from, to }]。1番は6弦のルートから始まる */
 export function positions(key, scale) {
   const box = SCALES[scale].box, base = scaleNotes(key, box ?? scale), size = base.length, per = size === 5 ? 2 : 3;
