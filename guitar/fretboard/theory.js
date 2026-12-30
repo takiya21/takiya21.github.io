@@ -22,7 +22,7 @@ export const SCALES = {
 const shift = (s) => [...s].reduce((n, c) => n + (c === '#' ? 1 : c === 'b' ? -1 : 0), 0);
 const pitchOf = (name) => (NATURAL[LETTERS.indexOf(name[0])] + shift(name.slice(1)) + 12) % 12;
 
-function spell(root, degrees) {
+export function spell(root, degrees) {
   return degrees.split(' ').map((degree) => {
     const n = (parseInt(degree.replace(/^[#b]+/, ''), 10) - 1) % 7, letter = (LETTERS.indexOf(root[0]) + n) % 7;
     const pitch = (pitchOf(root) + NATURAL[n] + shift(degree.match(/^[#b]*/)[0]) + 12) % 12;
@@ -40,6 +40,7 @@ export const scaleNotes = (key, scale) => spellBest(key, SCALES[scale].degrees);
 
 // 5音や6音のスケールは、同じキーの7音のスケールからコードを作る
 const PARENT = { majorPentatonic: 'major', minorPentatonic: 'minor', blues: 'minor' };
+export const roman = (degree) => degree.replace(/\d/, (n) => 'ⅠⅡⅢⅣⅤⅥⅦ'[n - 1]);
 const TRIADS = { '4,7': '', '3,7': 'm', '3,6': 'dim', '4,8': 'aug' };
 /** そのキーのコードを、スケールの順に7つ。音を1つおきに3つ重ねて作る */
 export function keyChords(key, scale) {
@@ -47,7 +48,7 @@ export function keyChords(key, scale) {
   return base.map((root, i) => {
     const notes = [0, 2, 4].map((n) => base[(i + n) % 7]);
     const suffix = TRIADS[notes.slice(1).map((n) => (n.pitch - root.pitch + 12) % 12).join()];
-    return { name: root.name + suffix, numeral: root.degree.replace(/\d/, (n) => 'ⅠⅡⅢⅣⅤⅥⅦ'[n - 1]) + suffix, notes };
+    return { suffix, name: root.name + suffix, numeral: roman(root.degree) + suffix, notes };
   });
 }
 
