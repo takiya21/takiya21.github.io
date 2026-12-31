@@ -128,7 +128,7 @@
 /* アドリブ練習 */
 #jamPlay { min-width: 10.5em; background: var(--star); border-color: var(--star); color: var(--deep); font-weight: 700; }
 #jamBeat { align-self: center; width: 9em; color: var(--star); white-space: nowrap; }
-#jamDrums { width: 20px; height: 20px; margin-right: 6px; }
+#jamDrums, #jamSing { width: 20px; height: 20px; margin-right: 6px; }
 #jamVolume { width: 130px; margin-left: 8px; }
 #jamBars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 720px; }
 #jamBars button { min-width: 0; padding: 8px 4px; text-align: center; border-color: var(--line); touch-action: manipulation; }
@@ -137,3 +137,10 @@
 #jamBars button[aria-current] { background: var(--star); border-color: var(--star); color: var(--deep); }
 #jamBars button[aria-current] small { color: var(--deep); }
 #jamTip { margin-top: 8px; color: var(--sub); }
+#licks { margin: 20px 0 10px; }
+#singLabel { display: inline-flex; align-items: center; min-height: 40px; cursor: pointer; }
+#lickTip { margin: 4px 0 10px; color: var(--sub); }
+#lickTab { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 8px; margin-bottom: 18px; }
+#lickTab .tab { background: var(--deep); border-radius: 6px; max-width: 460px; }
+.tab .land text:not(.name) { fill: var(--star); }
+.tab .now.land text:not(.name) { fill: var(--deep); }

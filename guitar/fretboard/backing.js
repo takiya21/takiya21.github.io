@@ -1,7 +1,7 @@
 // アドリブ練習の伴奏。コード進行を小節ごとに繰り返し、コード・ベース・ドラムをその場で合成して鳴らす
 import { scaleNotes, spell, roman } from './theory.js';
 import { CHORDS } from './chords.js';
-import { audio } from './sound.js';
+import { audio, pluckAt } from './sound.js';
 
 const prog = (name, tip, scales, bars, swing = false) => ({ name, tip, scales, swing, bars: bars.split(' ').map((b) => b.split(':')) });
 // bars は1小節に1つで「度数:コードの種類」。scales は合うスケールで、先頭を最初に選ぶ
@@ -11,6 +11,7 @@ export const PROGRESSIONS = {
   minorLoop: prog('マイナー: ロックの定番', '下がって戻る、ロックでよく使う進行です。', MINOR, '1:minor b7:major b6:major b7:major'),
   minorBasic: prog('マイナー: Ⅰ・Ⅳ・Ⅴ', 'マイナーキーの中心になる3つのコードです。', MINOR, '1:minor 4:minor 5:minor 1:minor'),
   dorian: prog('マイナー: ファンク風', 'セブンスの2つのコードです。ドリアンの6の音が、2つめのコードの3度になります。', ['minorPentatonic', 'dorian', 'blues'], '1:minor7 1:minor7 4:seven 4:seven'),
+  marunouchi: prog('マイナー: 丸の内進行', 'おしゃれな響きの定番です。メジャーキーで数えると ⅣM7・Ⅲ7・Ⅵm7・Ⅰ7 です。2つめのコードの3度はペンタトニックにない音なので、小さい丸をねらうと進行らしく聞こえます。', MINOR, 'b6:major7 5:seven 1:minor7 b3:seven'),
   blues: prog('ブルース: 12小節', '3連のはねたリズムです。12小節で1周します。', ['minorPentatonic', 'blues', 'majorPentatonic', 'mixolydian'], '1:seven 1:seven 1:seven 1:seven 4:seven 4:seven 1:seven 1:seven 5:seven 4:seven 1:seven 5:seven', true),
   majorTwo: prog('メジャー: 2つのコード', '明るい響きで、2小節ずつ2つのコードを行き来します。', MAJOR, '1:major 1:major 4:major 4:major'),
   majorPop: prog('メジャー: ポップの定番', 'ポップスでよく使う4つのコードです。', MAJOR, '1:major 5:major 6:minor 4:major'),
@@ -51,13 +52,15 @@ function hiss(ctx, out, at, cut, level, length) {
   g.gain.setValueAtTime(level, at); g.gain.exponentialRampToValueAtTime(0.001, at + length);
   s.connect(f).connect(g).connect(out); s.start(at); s.stop(at + length);
 }
+const ROOM = 0.85; // お手本と重なっても音が割れないための余裕
+export const SOLO = 0.55; // お手本の音の大きさ
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 
 /** 1小節分を鳴らす。beat は1拍の秒数 */
 export function playBar(ctx, out, chord, at, beat, { swing, drums }) {
   const back = swing ? 2 / 3 : 1 / 2; // 裏拍の位置
-  // コードはギターのソロより低めに置き、ソロの邪魔をしない
-  const pad = chord.notes.map((n) => 50 + ((n.pitch - 50) % 12 + 12) % 12), root = 33 + ((chord.notes[0].pitch - 33) % 12 + 12) % 12;
+  // コードはギターのソロより低めに置き、ソロの邪魔をしない。4つの音のコードは、ルートをベースに任せて濁りを避ける
+  const pad = chord.notes.slice(chord.notes.length > 3 ? 1 : 0).map((n) => 50 + ((n.pitch - 50) % 12 + 12) % 12), root = 33 + ((chord.notes[0].pitch - 33) % 12 + 12) % 12;
   const hits = swing ? [[0, 0.9], [1 + back, 0.6], [2, 0.9], [3 + back, 0.3]] : [[0, 1.4], [1.5, 1], [2.5, 1.4]];
   for (const [b, length] of hits) for (const m of pad) {
     tone(ctx, out, at + b * beat, { type: 'triangle', freq: hz(m), level: 0.075, length: length * beat, attack: 0.012 });
@@ -75,26 +78,34 @@ export function playBar(ctx, out, chord, at, beat, { swing, drums }) {
   for (let b = 0; b < 4; b++) { hiss(ctx, out, at + b * beat, 7500, 0.07, 0.05); hiss(ctx, out, at + (b + back) * beat, 7500, 0.045, 0.04); }
 }
 
-/** 伴奏の再生。hooks: song() 進行とコード / bpm() / drums() / show(小節, 拍) 小節は予備の数え拍では -1 / state(鳴っているか) */
+/** 伴奏の再生。hooks: song() 進行とコード / bpm() / drums() / lick(小節) お手本の音 / sing() お手本を鳴らすか / note(小節, 何番目, 音) お手本の位置 / show(小節, 拍) 小節は予備の数え拍では -1 / state(鳴っているか) */
 export function createBacking(hooks) {
   let ctx, out, timer = null, bar = 0, first = 0, next = 0, level = 0.8, marks = [], turn = 0;
   function schedule() {
     // 画面が裏に回るとタイマーが1秒に1回になるので、先の分まで予約する
     while (timer !== null && next < ctx.currentTime + (document.hidden ? 2.5 : 0.2)) {
-      const { chords, swing } = hooks.song(), beat = 60 / hooks.bpm(), at = Math.max(next, ctx.currentTime + 0.02);
+      const { chords, swing } = hooks.song(), beat = 60 / hooks.bpm(), late = swing ? 1 / 6 : 0, at = Math.max(next, ctx.currentTime + 0.02);
       if (bar >= chords.length) bar = 0;
       if (bar < 0) for (let b = 0; b < 4; b++) tone(ctx, out, at + b * beat, { freq: b ? 1100 : 1600, level: 0.2, length: 0.05, attack: 0.002 });
       else playBar(ctx, out, chords[bar], at, beat, { swing, drums: hooks.drums() });
       for (let b = 0; b < 4; b++) marks.push({ at: at + b * beat, bar, beat: b });
+      // はねる伴奏では、裏拍を同じだけ遅らせる
+      if (bar >= 0) hooks.lick(bar).forEach((n, i) => {
+        const from = n.b + (n.b % 1 ? late : 0), end = n.b + n.length, t = at + from * beat;
+        if (hooks.sing()) pluckAt(ctx, out, n.midi, t, (end + (end % 1 ? late : 0) - from) * beat, SOLO);
+        marks.push({ at: t, bar, i, note: n });
+      });
+      marks.sort((a, b) => a.at - b.at);
       next = at + 4 * beat;
       bar = bar < 0 ? first : bar + 1;
     }
   }
   function draw(mine) {
     if (mine !== turn) return;
-    let last = null;
-    while (marks.length && marks[0].at <= ctx.currentTime - (ctx.outputLatency || 0)) last = marks.shift();
-    if (last) hooks.show(last.bar, last.beat);
+    while (marks.length && marks[0].at <= ctx.currentTime - (ctx.outputLatency || 0)) {
+      const m = marks.shift();
+      if (m.note) hooks.note(m.bar, m.i, m.note); else hooks.show(m.bar, m.beat);
+    }
     requestAnimationFrame(() => draw(mine));
   }
   function stop() {
@@ -115,7 +126,7 @@ export function createBacking(hooks) {
       const mine = turn;
       ctx = await audio();
       if (mine !== turn) return;
-      out = ctx.createGain(); out.gain.value = level; out.connect(ctx.destination);
+      out = ctx.createGain(); out.gain.value = level * ROOM; out.connect(ctx.destination);
       first = from; bar = -1; next = ctx.currentTime + 0.1; marks = [];
       timer = setInterval(schedule, 40);
       hooks.state(true);
@@ -123,7 +134,7 @@ export function createBacking(hooks) {
     },
     /** 次に鳴らす小節を変える */
     jump(to) { if (bar < 0) first = to; else bar = to; },
-    volume(v) { level = v; if (out) out.gain.value = v; },
+    volume(v) { level = v; if (out) out.gain.value = v * ROOM; },
     get playing() { return timer !== null; },
   };
 }

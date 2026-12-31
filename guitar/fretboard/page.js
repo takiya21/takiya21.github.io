@@ -4,6 +4,7 @@ import { pluck } from './sound.js';
 import { drawAll, scrollTogether } from './allnotes.js';
 import { PHRASES, phrasePlaces, firstPlace, phraseOf, tab } from './phrases.js';
 import { PROGRESSIONS, chordsOf, createBacking } from './backing.js';
+import { LICKS, lickOf, lickTab } from './licks.js';
 import { CHORDS, ZONES, chordNotes, formsOf } from './chords.js';
 
 const $ = (id) => document.getElementById(id), STEP = 58, LEFT = 74, TOP = 26, GAP = 38;
@@ -12,8 +13,8 @@ const TRIAD_OF = { '': 'major', m: 'minor', dim: 'dim', aug: 'aug' };
 const PLACE = { chord: 'form', scale: 'position', phrase: 'high', jam: 'position' };
 const VIEWS = { chord: 'コードの形', scale: 'スケールのポジション', phrase: '練習フレーズ', jam: 'アドリブ練習' };
 const LABELS = { finger: '指番号', degree: '度数', name: '音名' };
-// view が chord のときは type と form、scale のときは position(0は全部)で場所を選び、phrase のときは phrase(何番目か)と high(低い方か高い方か)で選ぶ。jam のときは伴奏の進行 prog と、いまの小節 bar を持つ。chord(0は重ねない)でそのキーの何番目のコードを重ねるかを選ぶ。label は見るものごとに覚える
-const state = { view: 'chord', key: 7, type: 'major', form: 0, scale: 'majorPentatonic', position: 0, chord: 0, phrase: 0, high: 0, prog: 'minorTwo', bar: 0, label: { chord: 'finger', scale: 'name', phrase: 'finger', jam: 'name' }, zone: 'all', string: 'all' };
+// view が chord のときは type と form、scale のときは position(0は全部)で場所を選び、phrase のときは phrase(何番目か)と high(低い方か高い方か)で選ぶ。jam のときは伴奏の進行 prog と、いまの小節 bar と、お手本の lick を持つ。chord(0は重ねない)でそのキーの何番目のコードを重ねるかを選ぶ。label は見るものごとに覚える
+const state = { view: 'chord', key: 7, type: 'major', form: 0, scale: 'majorPentatonic', position: 0, chord: 0, phrase: 0, high: 0, prog: 'minorTwo', bar: 0, lick: 'root', label: { chord: 'finger', scale: 'name', phrase: 'finger', jam: 'name' }, zone: 'all', string: 'all' };
 
 // コードの形を見ているときのキー。ルートを選ぶとそのルートになり、「キーのコード」で動かす間は変わらない
 const home = { key: 7, mode: 'major' };
@@ -31,6 +32,7 @@ if (Object.hasOwn(CHORDS, saved.get('type') ?? '')) state.type = saved.get('type
 state.scale = Object.hasOwn(SCALES, saved.get('scale') ?? '') ? saved.get('scale') : CHORDS[state.type].scales[0] ?? '';
 if (state.view === 'scale') state.scale ||= 'major';
 if (Object.hasOwn(PROGRESSIONS, saved.get('prog') ?? '')) state.prog = saved.get('prog');
+if (Object.hasOwn(LICKS, saved.get('lick') ?? '')) state.lick = saved.get('lick');
 if (state.view === 'jam') fitJam();
 rekey();
 const [homeRoot, homeMode] = (saved.get('in') ?? '').split('.'), homeKey = KEYS.findIndex((names) => names.includes(homeRoot));
@@ -218,7 +220,7 @@ function draw() {
   const q = new URLSearchParams({ view: state.view, root: KEYS[state.key].includes(v.notes[0].name) ? v.notes[0].name : KEYS[state.key][0] });
   if (chord) { q.set('type', state.type); q.set('in', `${KEYS[home.key][0]}.${home.mode}`); }
   if (phrase) q.set('phrase', state.phrase + 1); else if (state.scale) q.set('scale', state.scale);
-  if (jam) q.set('prog', state.prog);
+  if (jam) { q.set('prog', state.prog); q.set('lick', state.lick); }
   if (state.view === 'scale' && state.chord) q.set('chord', state.chord);
   q.set('place', chord ? state.form + 1 : phrase ? state.high + 1 : state.position);
   history.replaceState(null, '', `#${q}`);
@@ -388,7 +390,12 @@ for (const bpm of [50, 60, 70, 80, 90, 100, 120]) $('tempo').append(new Option(b
 const backing = createBacking({
   song: () => ({ chords: chordsOf(state.prog, state.key, state.scale), swing: PROGRESSIONS[state.prog].swing }),
   bpm: () => Number($('jamTempo').value), drums: () => $('jamDrums').checked,
-  state(on) { $('jamPlay').textContent = on ? '■ 止める' : '▶ 伴奏を鳴らす'; if (!on) $('jamBeat').textContent = ''; },
+  state(on) { $('jamPlay').textContent = on ? '■ 止める' : '▶ 伴奏を鳴らす'; if (!on) { $('jamBeat').textContent = ''; light([]); } },
+  lick: (bar) => lickOf(state.lick, chordsOf(state.prog, state.key, state.scale), state.key, state.scale, state.position)[bar] ?? [],
+  sing: () => $('jamSing').checked,
+  note(bar, i, n) {
+    light([$('board').querySelector(`[data-spot="${n.string}-${n.fret}"]`), $('lickTab').querySelector(`[data-n="${bar}-${i}"]`)].filter(Boolean));
+  },
   show(bar, beat) {
     $('jamBeat').textContent = bar < 0 ? `はじまるまで ${4 - beat}` : '●'.repeat(beat + 1) + '○'.repeat(3 - beat);
     if (bar < 0 || beat || bar === state.bar || bar >= PROGRESSIONS[state.prog].bars.length) return;
@@ -402,10 +409,14 @@ function pickProg(id) { state.prog = id; fitJam(); pickBar(0); }
 function pickBar(i) { state.bar = i; backing.jump(i); }
 function showBars(v) {
   $('jamProg').value = state.prog;
+  const bars = lickOf(state.lick, v.chords, state.key, state.scale, state.position);
+  $('lickTab').innerHTML = state.lick === 'none' ? '' : bars.map((notes, i) => lickTab(notes, v.chords[i], i)).join('');
+  $('lickTip').textContent = LICKS[state.lick].tip;
   $('jamTip').textContent = PROGRESSIONS[state.prog].tip;
   $('jamBars').innerHTML = v.chords.map((c, i) => `<button type="button" data-bar="${i}"${i === v.at ? ' aria-current="true"' : ''}><b>${c.name}</b><small>${c.numeral}</small></button>`).join('');
 }
 for (const [id, p] of Object.entries(PROGRESSIONS)) $('jamProg').append(new Option(p.name, id));
+for (const [id, l] of Object.entries(LICKS)) $('licks').append(radio('lick', id, l.name, id === state.lick, () => { state.lick = id; draw(); }));
 for (const bpm of [50, 60, 70, 80, 90, 100, 120, 140]) $('jamTempo').append(new Option(bpm, bpm, bpm === 70, bpm === 70));
 $('jamProg').onchange = () => { pickProg($('jamProg').value); draw(); };
 $('jamPlay').onclick = () => (backing.playing ? backing.stop() : backing.start(state.bar));
@@ -415,7 +426,7 @@ $('jamBars').onclick = (e) => { const b = e.target.closest('button'); if (b) { p
 // ---- 鳴らす ----
 let timers = [];
 const dots = (attr) => [...$('board').querySelectorAll(`[data-${attr}]`)].sort((a, b) => a.dataset.midi - b.dataset.midi);
-const light = (on) => { document.querySelectorAll('#board .now, #phraseTab .now').forEach((d) => d.classList.remove('now')); on.forEach((d) => d.classList.add('now')); };
+const light = (on) => { document.querySelectorAll('#board .now, #phraseTab .now, #lickTab .now').forEach((d) => d.classList.remove('now')); on.forEach((d) => d.classList.add('now')); };
 function stop() { timers.forEach(clearTimeout); timers = []; light([]); }
 function strum() {
   stop();

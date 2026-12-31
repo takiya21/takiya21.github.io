@@ -7,7 +7,7 @@ permalink: /guitar/fretboard/
 {%- assign v = site.time | date: '?v=%s' -%}
 {%- assign here = '/guitar/fretboard/' | relative_url -%}
 <link rel="stylesheet" href="{{ here }}style.css{{ v }}">
-<script type="importmap">{"imports":{ {%- assign parts = 'theory,sound,allnotes,chords,phrases,backing' | split: ',' -%}{%- for p in parts -%}"{{ here }}{{ p }}.js":"{{ here }}{{ p }}.js{{ v }}"{% unless forloop.last %},{% endunless %}{%- endfor -%} }}</script>
+<script type="importmap">{"imports":{ {%- assign parts = 'theory,sound,allnotes,chords,phrases,licks,backing' | split: ',' -%}{%- for p in parts -%}"{{ here }}{{ p }}.js":"{{ here }}{{ p }}.js{{ v }}"{% unless forloop.last %},{% endunless %}{%- endfor -%} }}</script>
 <article class="wrap page scale">
   <header class="page-header">
     <h1>ギター指板図</h1>
@@ -56,6 +56,10 @@ permalink: /guitar/fretboard/
   <div data-view="jam">
     <div id="jamBars" aria-label="コード進行（1マスが1小節）"></div>
     <p id="jamTip"></p>
+    <fieldset id="licks"><legend>お手本フレーズ</legend></fieldset>
+    <label id="singLabel"><input id="jamSing" type="checkbox" checked> お手本の音も鳴らす</label>
+    <p id="lickTip"></p>
+    <div id="lickTab"></div>
   </div>
   <table id="notes"><tbody></tbody></table>
 
@@ -72,7 +76,7 @@ permalink: /guitar/fretboard/
       <li><b>コードの音だけ</b>: 黄色と青の音だけで、短く弾きます。</li>
       <li><b>3つの音だけ</b>: 近くの3音を選び、2小節弾いて2小節休みます。</li>
       <li><b>つなげる</b>: 点線の音を間にはさみ、最後は黄色か青で止めます。</li>
-      <li><b>フレーズを使う</b>: 「練習フレーズ」のリズムや最後の音を変えて、伴奏に乗せます。</li>
+      <li><b>フレーズを使う</b>: お手本を伴奏と一緒に弾き、リズムや最後の音を変えてから、「なし」にして自分で弾きます。</li>
     </ol>
   </div>
 
@@ -117,6 +121,7 @@ permalink: /guitar/fretboard/
     <li>上が1弦（細い弦）、下が6弦（太い弦）です。左端の0は開放弦です。</li>
     <li data-view="chord">ローは0〜4、ミドルは5〜11、ハイは12フレットからで、ルートのフレットで分けています。D と D# はいちばん低い形が5〜6フレットから始まるため、ローの形はありません。</li>
     <li data-view="chord">5度の音を省いた形もあります。</li>
+    <li data-view="jam">お手本は、選んだ伴奏・キー・スケール・場所に合わせて作り直されます。TABの黄色い数字が、コードに合わせて着地する音です。「お手本の音も鳴らす」を外すと、伴奏だけが鳴り、弾く場所は指板とTABで光ります。</li>
     <li data-view="jam">1マスが1小節で、最後まで行くと最初に戻ります。マスを押すと、その小節へ移ります。鳴らしている間にキー・伴奏・テンポを変えると、次の小節から替わります。</li>
     <li data-view="jam">Bluetoothのスピーカーやイヤホンでは、画面の色が音より早く替わることがあります。</li>
     <li data-view="phrase">指の形はどのキーでも同じで、場所だけが変わります。開放弦を使う場所だけは、指番号が変わります。</li>
