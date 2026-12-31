@@ -97,7 +97,7 @@
 #step-chord { grid-column: 3; }
 @media (max-width: 760px) {
   #step-chord { grid-column: auto; }
-  .legend[data-view="scale"] { min-height: 9.4em; align-content: flex-start; }
+  .legend[data-view~="scale"] { min-height: 9.4em; align-content: flex-start; }
   .scale .controls { grid-template-columns: minmax(0, 1fr); }
   .scale .controls label { display: grid; grid-template-columns: 5em minmax(0, 1fr); align-items: center; }
   .scale .controls select { margin: 0; }
@@ -125,3 +125,15 @@
 #phraseList b { margin-right: 6px; color: var(--star); }
 #phraseList svg { margin-top: 6px; }
 @media (max-width: 760px) { #phraseTab { overflow-x: auto; } #phraseTab .tab { width: 520px; } #phraseList { grid-template-columns: minmax(0, 1fr); } #phraseNext { min-height: 7.2em; } #phraseAim { min-height: 3.2em; } }
+/* アドリブ練習 */
+#jamPlay { min-width: 10.5em; background: var(--star); border-color: var(--star); color: var(--deep); font-weight: 700; }
+#jamBeat { align-self: center; width: 9em; color: var(--star); white-space: nowrap; }
+#jamDrums { width: 20px; height: 20px; margin-right: 6px; }
+#jamVolume { width: 130px; margin-left: 8px; }
+#jamBars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 720px; }
+#jamBars button { min-width: 0; padding: 8px 4px; text-align: center; border-color: var(--line); touch-action: manipulation; }
+#jamBars button b { display: block; font-size: 1.15rem; }
+#jamBars button small { color: var(--sub); }
+#jamBars button[aria-current] { background: var(--star); border-color: var(--star); color: var(--deep); }
+#jamBars button[aria-current] small { color: var(--deep); }
+#jamTip { margin-top: 8px; color: var(--sub); }
