@@ -2,15 +2,17 @@
 import { KEYS, SCALES, OPEN, FRETS, scaleNotes, keyChords, spell, roman, positions, repeats } from './theory.js';
 import { pluck } from './sound.js';
 import { drawAll, scrollTogether } from './allnotes.js';
+import { PHRASES, phrasePlaces, firstPlace, phraseOf, tab } from './phrases.js';
 import { CHORDS, ZONES, chordNotes, formsOf } from './chords.js';
 
 const $ = (id) => document.getElementById(id), STEP = 58, LEFT = 74, TOP = 26, GAP = 38;
 const xOf = (fret) => (fret === 0 ? 40 : LEFT + (fret - 0.5) * STEP), yOf = (string) => TOP + (string - 1) * GAP;
 const TRIAD_OF = { '': 'major', m: 'minor', dim: 'dim', aug: 'aug' };
-const VIEWS = { chord: 'コードの形', scale: 'スケールのポジション' };
+const PLACE = { chord: 'form', scale: 'position', phrase: 'high' };
+const VIEWS = { chord: 'コードの形', scale: 'スケールのポジション', phrase: '練習フレーズ' };
 const LABELS = { finger: '指番号', degree: '度数', name: '音名' };
-// view が chord のときは type と form、scale のときは position(0は全部)で場所を選び、chord(0は重ねない)でそのキーの何番目のコードを重ねるかを選ぶ。label は見るものごとに覚える
-const state = { view: 'chord', key: 7, type: 'major', form: 0, scale: 'majorPentatonic', position: 0, chord: 0, label: { chord: 'finger', scale: 'name' }, zone: 'all', string: 'all' };
+// view が chord のときは type と form、scale のときは position(0は全部)で場所を選び、phrase のときは phrase(何番目か)と high(低い方か高い方か)で選ぶ。chord(0は重ねない)でそのキーの何番目のコードを重ねるかを選ぶ。label は見るものごとに覚える
+const state = { view: 'chord', key: 7, type: 'major', form: 0, scale: 'majorPentatonic', position: 0, chord: 0, phrase: 0, high: 0, label: { chord: 'finger', scale: 'name', phrase: 'finger' }, zone: 'all', string: 'all' };
 
 // コードの形を見ているときのキー。ルートを選ぶとそのルートになり、「キーのコード」で動かす間は変わらない
 const home = { key: 7, mode: 'major' };
@@ -20,7 +22,10 @@ let anchor = null;
 const saved = new URLSearchParams(location.hash.slice(1));
 const wanted = KEYS.findIndex((names) => names.includes(saved.get('root')));
 if (wanted >= 0) state.key = wanted;
-if (saved.get('view') === 'scale') state.view = 'scale';
+if (Object.hasOwn(VIEWS, saved.get('view') ?? '')) state.view = saved.get('view');
+state.high = firstPlace(state.key);
+const wantedPhrase = Number(saved.get('phrase'));
+if (Number.isInteger(wantedPhrase) && PHRASES[wantedPhrase - 1]) state.phrase = wantedPhrase - 1;
 if (Object.hasOwn(CHORDS, saved.get('type') ?? '')) state.type = saved.get('type');
 state.scale = Object.hasOwn(SCALES, saved.get('scale') ?? '') ? saved.get('scale') : CHORDS[state.type].scales[0] ?? '';
 if (state.view === 'scale') state.scale ||= 'major';
@@ -32,6 +37,7 @@ if (Number.isInteger(over) && over > 0 && over <= 7) state.chord = over;
 const place = Number(saved.get('place'));
 if (Number.isInteger(place) && place > 0) {
   if (state.view === 'chord') state.form = Math.min(place, formsOf(state.key, state.type).length) - 1;
+  else if (state.view === 'phrase') state.high = Math.min(place, phrasePlaces(state.key).length) - 1;
   else state.position = Math.min(place, positions(state.key, state.scale).length);
 }
 
@@ -66,7 +72,7 @@ for (const [id, text] of Object.entries(VIEWS)) $('view').append(radio('view', i
   if (id === 'scale') state.scale ||= 'major';
   draw();
 }));
-KEYS.forEach((names, i) => $('keys').append(radio('key', i, names.join(' / '), i === state.key, () => { state.key = i; state.form = 0; anchor = null; rekey(); draw(); list(); })));
+KEYS.forEach((names, i) => $('keys').append(radio('key', i, names.join(' / '), i === state.key, () => { state.key = i; state.form = 0; state.high = firstPlace(i); anchor = null; rekey(); draw(); list(); })));
 for (const [id, c] of Object.entries(CHORDS)) {
   let group = [...$('type').children].find((g) => g.label === c.group);
   if (!group) { group = document.createElement('optgroup'); group.label = c.group; $('type').append(group); }
@@ -76,7 +82,7 @@ const pickType = (id, form) => { state.type = id; state.form = form; state.scale
 $('type').onchange = () => { pickType($('type').value, 0); draw(); mark(); };
 $('type').value = state.type;
 $('scale').onchange = () => { state.scale = $('scale').value; state.position = 0; draw(); };
-$('places').onchange = () => { anchor = null; state[state.view === 'chord' ? 'form' : 'position'] = Number($('places').value); draw(); mark(); };
+$('places').onchange = () => { anchor = null; state[PLACE[state.view]] = Number($('places').value); draw(); mark(); };
 $('label').onchange = () => { state.label[state.view] = $('label').value; draw(); };
 for (const [id, text] of [['all', '全部'], ...Object.entries(ZONES).map(([k, z]) => [k, z.name])]) $('zones').append(radio('zone', id, text, id === 'all', () => { state.zone = id; list(); }));
 for (const [id, text] of [['all', '両方'], ['6', '6弦'], ['5', '5弦']]) $('strings').append(radio('string', id, text, id === 'all', () => { state.string = id; list(); }));
@@ -149,22 +155,37 @@ function scaleView(scale) {
     },
   };
 }
+/** 練習フレーズ。ポジション1の中だけを描き、フレーズで弾く音を目立たせる */
+function phraseView() {
+  const roots = phrasePlaces(state.key), root = roots[state.high], p = phraseOf(state.phrase, state.key, root), all = p.bars.flat();
+  const notes = scaleNotes(state.key, 'minorPentatonic'), used = new Map(all.map((n) => [`${n.string}-${n.fret}`, n]));
+  return {
+    p, notes, from: root, to: Math.max(root + 3, ...all.map((n) => n.fret)), place: state.high,
+    name: `${notes[0].name} マイナーペンタトニック`, where: `${p.id}（${root}フレットから）`, kind: p.id, chordLabel: '', chordText: '',
+    places: roots.map((r) => `${r}フレットから${r ? '' : '（開放）'}`),
+    dot(s, f, pitch) {
+      const n = notes.find((a) => a.pitch === pitch), hit = used.get(`${s}-${f}`);
+      if (!n || (!hit && (f < root || f > root + 3))) return null;
+      return { n, small: !hit, tags: hit ? ' data-shape' : '', kind: hit ? (n === notes[0] ? 'root' : 'tone') : `passing${n === notes[0] ? ' home' : ''}`, text: state.label.phrase === 'finger' ? hit?.finger ?? '' : n[state.label.phrase] };
+    },
+  };
+}
 
 function draw() {
   stop();
-  const chord = state.view === 'chord', scale = !state.scale ? [] : chord ? spell(rootName(), SCALES[state.scale].degrees) : scaleNotes(state.key, state.scale), v = chord ? chordView(scale) : scaleView(scale);
-  for (const e of document.querySelectorAll('.scale [data-view]')) e.hidden = e.dataset.view !== state.view;
+  const chord = state.view === 'chord', phrase = state.view === 'phrase', scale = !state.scale ? [] : chord ? spell(rootName(), SCALES[state.scale].degrees) : scaleNotes(state.key, state.scale), v = chord ? chordView(scale) : phrase ? phraseView() : scaleView(scale);
+  for (const e of document.querySelectorAll('.scale [data-view]')) e.hidden = !e.dataset.view.split(' ').includes(state.view);
   scaleOptions(chord ? CHORDS[state.type].scales : null);
-  $('label').replaceChildren(...Object.entries(LABELS).filter(([id]) => chord || id !== 'finger').map(([id, text]) => new Option(text, id)));
+  $('label').replaceChildren(...Object.entries(LABELS).filter(([id]) => state.view !== 'scale' || id !== 'finger').map(([id, text]) => new Option(text, id)));
   $('label').value = state.label[state.view];
   $('places').replaceChildren(...v.places.map((text, i) => new Option(text, i)));
   $('places').value = v.place;
   $('name').textContent = v.name;
   $('where').textContent = v.where;
-  $('about').textContent = chord ? '' : SCALES[state.scale].about;
+  $('about').textContent = state.view === 'scale' ? SCALES[state.scale].about : '';
   $('now-place').textContent = v.places[v.place];
-  $('now-kind').textContent = chord ? v.name : SCALES[state.scale].name;
-  $('now-kind').previousElementSibling.textContent = chord ? 'コード' : 'スケール';
+  $('now-kind').textContent = chord ? v.name : phrase ? v.kind : SCALES[state.scale].name;
+  $('now-kind').previousElementSibling.textContent = chord ? 'コード' : phrase ? 'フレーズ' : 'スケール';
   $('now-chord').textContent = v.chordText;
   $('now-chord').previousElementSibling.textContent = v.chordLabel;
   for (const e of document.querySelectorAll('[data-over]')) e.hidden = (e.dataset.over === 'on') !== Boolean(v.over);
@@ -183,15 +204,16 @@ function draw() {
   }
   $('board').innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${v.name} ${v.where}の指板図">${p.join('')}</svg>`;
   drawAll($('all'), v.notes);
+  if (phrase) showPhrase(v.p);
   // 選んだ場所が見えていないときだけ、指板を横に動かす
   const box = $('board'), zoom = box.firstElementChild.getBoundingClientRect().width / w;
   if (left * zoom < box.scrollLeft || right * zoom + 16 > box.scrollLeft + box.clientWidth) box.scrollLeft = (left - 30) * zoom;
 
   const q = new URLSearchParams({ view: state.view, root: KEYS[state.key].includes(v.notes[0].name) ? v.notes[0].name : KEYS[state.key][0] });
   if (chord) { q.set('type', state.type); q.set('in', `${KEYS[home.key][0]}.${home.mode}`); }
-  if (state.scale) q.set('scale', state.scale);
-  if (!chord && state.chord) q.set('chord', state.chord);
-  q.set('place', chord ? state.form + 1 : state.position);
+  if (phrase) q.set('phrase', state.phrase + 1); else if (state.scale) q.set('scale', state.scale);
+  if (state.view === 'scale' && state.chord) q.set('chord', state.chord);
+  q.set('place', chord ? state.form + 1 : phrase ? state.high + 1 : state.position);
   history.replaceState(null, '', `#${q}`);
 }
 
@@ -203,6 +225,7 @@ const turn = (n, by, size) => (n + by + size) % size;
 function stepKey(by) {
   const now = formsOf(state.key, state.type)[state.form];
   state.key = turn(state.key, by, KEYS.length);
+  state.high = firstPlace(state.key);
   anchor = null; rekey();
   nearest(now);
 }
@@ -213,6 +236,12 @@ function nearest(now) {
 }
 /** コード(スケール)を1つ動かす。端を越えたら、となりのルートへ移る */
 function stepKind(by) {
+  if (state.view === 'phrase') {
+    const next = turn(state.phrase, by, PHRASES.length);
+    if (state.phrase + by !== next) stepKey(by);
+    state.phrase = next;
+    return;
+  }
   const chord = state.view === 'chord', ids = KINDS[state.view], at = ids.indexOf(chord ? state.type : state.scale), next = turn(at, by, ids.length);
   const now = formsOf(state.key, state.type)[state.form];
   const cross = at + by !== next;
@@ -223,8 +252,8 @@ function stepKind(by) {
 }
 /** 場所を1つ動かす。端を越えたら、となりのコード(スケール)の最初か最後の場所へ移る */
 function stepPlace(by) {
-  const chord = state.view === 'chord', field = chord ? 'form' : 'position';
-  const size = () => (chord ? formsOf(state.key, state.type).length : positions(state.key, state.scale).length + 1);
+  const chord = state.view === 'chord', field = PLACE[state.view];
+  const size = () => (state.view === 'phrase' ? phrasePlaces(state.key).length : chord ? formsOf(state.key, state.type).length : positions(state.key, state.scale).length + 1);
   const next = state[field] + by;
   anchor = null;
   if (next >= 0 && next < size()) { state[field] = next; return; }
@@ -303,10 +332,28 @@ $('list').onclick = (e) => {
   strum();
 };
 
+// ---- 練習フレーズ ----
+function showPhrase(p) {
+  $('phraseTab').innerHTML = tab(p);
+  $('phraseAim').textContent = `${p.id}: ${p.aim}`;
+  $('phraseNext').textContent = p.next;
+  const root = phrasePlaces(state.key)[state.high];
+  $('phraseTitle').textContent = `${KEYS[state.key].join(' / ')} のフレーズ一覧`;
+  $('phraseList').innerHTML = PHRASES.map((_, i) => { const one = phraseOf(i, state.key, root); return `<button type="button" data-phrase="${i}" aria-pressed="${i === state.phrase}"><b>${one.id}</b> ${one.aim}${tab(one)}</button>`; }).join('');
+}
+$('phraseList').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  state.phrase = Number(b.dataset.phrase);
+  draw();
+  $('title').scrollIntoView({ block: 'start' });
+};
+for (const bpm of [50, 60, 70, 80, 90, 100, 120]) $('tempo').append(new Option(bpm, bpm, bpm === 60, bpm === 60));
+
 // ---- 鳴らす ----
 let timers = [];
 const dots = (attr) => [...$('board').querySelectorAll(`[data-${attr}]`)].sort((a, b) => a.dataset.midi - b.dataset.midi);
-const light = (on) => { $('board').querySelectorAll('.now').forEach((d) => d.classList.remove('now')); on.forEach((d) => d.classList.add('now')); };
+const light = (on) => { document.querySelectorAll('#board .now, #phraseTab .now').forEach((d) => d.classList.remove('now')); on.forEach((d) => d.classList.add('now')); };
 function stop() { timers.forEach(clearTimeout); timers = []; light([]); }
 function strum() {
   stop();
@@ -327,6 +374,22 @@ function run(all, back = true) {
 $('strum').onclick = strum;
 $('arpeggio').onclick = () => run(dots('shape'));
 $('run').onclick = () => run(dots('near'));
+$('phrasePlay').onclick = () => {
+  stop();
+  const all = phraseOf(state.phrase, state.key, phrasePlaces(state.key)[state.high]).bars.flat(), beat = 60000 / Number($('tempo').value);
+  let at = 0;
+  all.forEach((n, i) => {
+    timers.push(setTimeout(() => {
+      const mark = $('phraseTab').querySelector(`[data-i="${i}"]`), box = $('phraseTab'), at = mark.getBoundingClientRect(), edge = box.getBoundingClientRect();
+      light([$('board').querySelector(`[data-spot="${n.string}-${n.fret}"]`), mark]);
+      // 幅の狭い画面で、弾く音がTABの外にあるときは横に動かす
+      if (at.right > edge.right - 8 || at.left < edge.left) box.scrollLeft += at.left - edge.left - 40;
+      pluck([n.midi]);
+    }, at));
+    at += n.beats * beat;
+  });
+  timers.push(setTimeout(stop, at));
+};
 $('play').onclick = () => run(dots('shape'), false);
 $('board').onclick = (e) => {
   const d = e.target.closest('.dot');

@@ -7,7 +7,7 @@ permalink: /guitar/fretboard/
 {%- assign v = site.time | date: '?v=%s' -%}
 {%- assign here = '/guitar/fretboard/' | relative_url -%}
 <link rel="stylesheet" href="{{ here }}style.css{{ v }}">
-<script type="importmap">{"imports":{ {%- assign parts = 'theory,sound,allnotes,chords' | split: ',' -%}{%- for p in parts -%}"{{ here }}{{ p }}.js":"{{ here }}{{ p }}.js{{ v }}"{% unless forloop.last %},{% endunless %}{%- endfor -%} }}</script>
+<script type="importmap">{"imports":{ {%- assign parts = 'theory,sound,allnotes,chords,phrases' | split: ',' -%}{%- for p in parts -%}"{{ here }}{{ p }}.js":"{{ here }}{{ p }}.js{{ v }}"{% unless forloop.last %},{% endunless %}{%- endfor -%} }}</script>
 <article class="wrap page scale">
   <header class="page-header">
     <h1>ギター指板図</h1>
@@ -18,7 +18,7 @@ permalink: /guitar/fretboard/
   <fieldset id="keys"><legend>ルート（キー）</legend></fieldset>
   <div class="controls">
     <label data-view="chord">コード <select id="type"></select></label>
-    <label>スケール <select id="scale"></select></label>
+    <label data-view="chord scale">スケール <select id="scale"></select></label>
     <label>場所 <select id="places"></select></label>
     <label>丸の中 <select id="label"></select></label>
   </div>
@@ -29,11 +29,19 @@ permalink: /guitar/fretboard/
     <div role="group" aria-label="場所"><button type="button" data-step="place" data-by="-1" aria-label="前の場所">◀</button><p><small>場所</small><b id="now-place"></b></p><button type="button" data-step="place" data-by="1" aria-label="次の場所">▶</button></div>
     <div role="group" aria-label="コード"><button type="button" data-step="kind" data-by="-1" aria-label="前のコード">◀</button><p><small>コード</small><b id="now-kind"></b></p><button type="button" data-step="kind" data-by="1" aria-label="次のコード">▶</button></div>
     <div role="group" aria-label="ルート"><button type="button" data-step="key" data-by="-1" aria-label="前のルート">◀</button><p><small>ルート</small><b id="now-key"></b></p><button type="button" data-step="key" data-by="1" aria-label="次のルート">▶</button></div>
-    <div role="group" aria-label="このキーのコード" id="step-chord"><button type="button" data-step="chord" data-by="-1" aria-label="このキーの前のコード">◀</button><p><small>このキーのコード</small><b id="now-chord" aria-live="polite"></b></p><button type="button" data-step="chord" data-by="1" aria-label="このキーの次のコード">▶</button></div>
+    <div role="group" aria-label="このキーのコード" id="step-chord" data-view="chord scale"><button type="button" data-step="chord" data-by="-1" aria-label="このキーの前のコード">◀</button><p><small>このキーのコード</small><b id="now-chord" aria-live="polite"></b></p><button type="button" data-step="chord" data-by="1" aria-label="このキーの次のコード">▶</button></div>
   </div>
   <p class="legend" data-view="chord"><span><i class="root"></i>ルート</span> <span><i class="tone"></i>コードの形</span> <span><i class="same"></i>コードと同じ音</span> <span><i class="passing"></i>スケールの音</span></p>
   <p class="legend" data-view="scale"><span data-over="off"><i class="root"></i>ルート</span> <span data-over="off"><i class="tone"></i>スケールの音</span> <span data-over="on"><i class="root"></i>コードのルート</span> <span data-over="on"><i class="tone"></i>コードの音</span> <span data-over="on"><i class="passing"></i>ほかのスケールの音</span> <span data-over="on"><i class="same"></i>スケールにないコードの音</span> <span><i class="faint"></i>選んだポジションの外</span></p>
+  <p class="legend" data-view="phrase"><span><i class="root"></i>ルート</span> <span><i class="tone"></i>フレーズで弾く音</span> <span><i class="passing"></i>同じ形のほかの音</span></p>
+  <div data-view="phrase">
+    <h3 id="phraseAim"></h3>
+    <div id="phraseTab" class="tabBox"></div>
+    <p id="phraseNext"></p>
+  </div>
   <div class="buttons">
+    <button id="phrasePlay" type="button" data-view="phrase">フレーズを鳴らす</button>
+    <label data-view="phrase">テンポ <select id="tempo"></select></label>
     <button id="strum" type="button" data-view="chord">1. コードを鳴らす</button>
     <button id="arpeggio" type="button" data-view="chord">2. 形の音を1つずつ</button>
     <button id="run" type="button" data-view="chord">3. まわりの音も入れて</button>
@@ -41,10 +49,25 @@ permalink: /guitar/fretboard/
   </div>
   <table id="notes"><tbody></tbody></table>
 
-  <h3 class="allTitle">全部の場所の実際の音</h3>
-  <p class="allNote">右下の小さい数字は音の高さで、1つ増えると1オクターブ上がります（C4が真ん中のド）。黄色はルート、青は選んでいるコードかスケールの音です。押すと鳴ります。</p>
-  <div id="all" class="board" tabindex="0" aria-label="全部の場所の音（横に動かせます）"></div>
+  <h3 class="allTitle" data-view="chord scale">全部の場所の実際の音</h3>
+  <p class="allNote" data-view="chord scale">右下の小さい数字は音の高さで、1つ増えると1オクターブ上がります（C4が真ん中のド）。黄色はルート、青は選んでいるコードかスケールの音です。押すと鳴ります。</p>
+  <div id="all" data-view="chord scale" class="board" tabindex="0" aria-label="全部の場所の音（横に動かせます）"></div>
   <p id="about" data-view="scale"></p>
+
+  <div data-view="phrase">
+    <h2>アドリブにつなげる練習</h2>
+    <p>スケールをなぞるだけでなく、1つのフレーズを次の順で使います。3番からがアドリブの練習です。</p>
+    <ol>
+      <li>TABのとおりに弾きます。</li>
+      <li>見ないで弾きます。</li>
+      <li>リズムだけを変えます。</li>
+      <li>最後の音だけを変えます。</li>
+      <li>2小節弾いて、2小節休みます。</li>
+    </ol>
+    <h2 id="phraseTitle"></h2>
+    <p>押すと、上の指板とTABに出ます。TABの向きは指板と同じで、上が1弦、下が6弦です。</p>
+    <div id="phraseList"></div>
+  </div>
 
   <div data-view="chord">
     <h2>ソロに生かす練習</h2>
@@ -72,6 +95,8 @@ permalink: /guitar/fretboard/
     <li>上が1弦（細い弦）、下が6弦（太い弦）です。左端の0は開放弦です。</li>
     <li data-view="chord">ローは0〜4、ミドルは5〜11、ハイは12フレットからで、ルートのフレットで分けています。D と D# はいちばん低い形が5〜6フレットから始まるため、ローの形はありません。</li>
     <li data-view="chord">5度の音を省いた形もあります。</li>
+    <li data-view="phrase">指の形はどのキーでも同じで、場所だけが変わります。開放弦を使う場所だけは、指番号が変わります。</li>
+    <li data-view="phrase">指番号は1=人差し指、2=中指、3=薬指、4=小指です。音は同じ間隔で並べ、小節の最後の音を伸ばしています。</li>
     <li data-view="scale">ポジションは、手をあまり動かさずに弾ける範囲です。ペンタトニックは1本の弦に2音ずつ、7音のスケールは3音ずつ並べています。ブルースは、マイナーペンタトニックの範囲にb5の音を足しています。</li>
     <li>カポを付けるときは、カポの位置を0フレットと考え、押さえ方のルートを選んでください。実際の音は、カポの分だけ高くなります。</li>
   </ul>

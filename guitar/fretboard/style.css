@@ -105,3 +105,23 @@
   #title small { display: block; }
   #steps { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 }
+/* 練習フレーズ */
+#phraseAim { margin: 18px 0 8px; font-size: 1.15rem; line-height: 1.6; }
+.tabBox { max-width: 720px; background: var(--deep); border-radius: 6px; padding: 8px; }
+.tab { display: block; width: 100%; }
+.tab path { stroke: #7486c9; fill: none; }
+.tab rect { fill: var(--deep); }
+.tab text { font: 700 16px Arial, sans-serif; text-anchor: middle; dominant-baseline: central; fill: var(--text); }
+.tab .name { font-size: 13px; font-weight: 400; fill: var(--sub); }
+.tab .chord { text-anchor: start; fill: var(--star); }
+.tab .now rect { fill: var(--star); }
+.tab .now text:not(.name) { fill: var(--deep); }
+.tab .now .name { fill: var(--star); }
+#phraseNext { margin-top: 8px; color: var(--sub); }
+.scale .buttons label { display: inline-flex; align-items: center; color: var(--sub); }
+#phraseList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+#phraseList button { padding: 10px 12px; text-align: left; border-color: var(--line); }
+#phraseList button[aria-pressed="true"] { border-color: var(--star); box-shadow: 0 0 0 1px var(--star); }
+#phraseList b { margin-right: 6px; color: var(--star); }
+#phraseList svg { margin-top: 6px; }
+@media (max-width: 760px) { #phraseTab { overflow-x: auto; } #phraseTab .tab { width: 520px; } #phraseList { grid-template-columns: minmax(0, 1fr); } #phraseNext { min-height: 7.2em; } #phraseAim { min-height: 3.2em; } }
